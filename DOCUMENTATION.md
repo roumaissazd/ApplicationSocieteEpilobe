@@ -1,0 +1,125 @@
+# EpilobeAI — Documentation du projet (PFE)
+
+## 1. Contexte
+
+**Titre du sujet de stage** : Développement d'une solution intelligente d'optimisation et de planification des tournées de transport adapté.
+
+**Structure d'accueil** : EPILOBE – Transport Adapté, 8 Allée des Palombes, 77185 Lognes ([www.epilobe.fr](https://www.epilobe.fr))
+
+**Tuteur entreprise** : Hatem Berriche, Gérant et Chef de projet innovation
+
+**Contexte métier** : EPILOBE est une entreprise francilienne spécialisée dans le transport adapté de personnes en situation de handicap et le transport professionnel pour les administrations. L'entreprise dispose déjà d'un outil interne de gestion (EpitTrack, ASP.NET Core MVC + PostgreSQL) et de **10 années de données historiques de courses**.
+
+**Objectif du stage** : développer un prototype fonctionnel d'un **moteur de planification assisté par intelligence artificielle**, combinant optimisation combinatoire (Google OR-Tools) et machine learning, exposé derrière une interface web moderne.
+
+## 2. Missions du stage
+
+1. Analyse fonctionnelle (étude de l'existant EpitTrack, des besoins métier, des données historiques).
+2. Développement back-end en .NET Core (API REST).
+3. Développement IA / Machine Learning (Python — exploitation des 10 ans d'historique).
+4. Interface (front-end React) et automatisation.
+5. Tests et évaluation sur données réelles.
+
+## 3. Architecture cible
+
+Le projet est un **nouveau développement séparé** d'EpitTrack (pas une modification en place). Seules certaines parties de la logique métier d'EpitTrack sont réutilisées comme base de départ (portées et adaptées, pas copiées telles quelles) :
+- le modèle de données courses / chauffeurs / planification,
+- la logique d'optimisation (`PlanningOptimizationService`, solveur OR-Tools),
+- les règles de disponibilité chauffeur (`DriverAvailabilityRules`).
+
+```
+PFEesprit/
+├── backend/                 → API REST .NET (C#)
+│   └── EpilobeAI.Api/
+│       ├── Controllers/     → Endpoints REST (JSON)
+│       ├── Data/            → AppDbContext (EF Core)
+│       ├── appsettings.json → Config + chaîne de connexion PostgreSQL
+│       └── Program.cs       → Point d'entrée, config des services (EF Core, CORS, Swagger)
+├── frontend/                → Application React (Vite)
+│   └── src/
+│       ├── layout/          → Layout.jsx (sidebar + navbar façon AdminLTE) + Layout.css
+│       ├── context/         → SearchContext.jsx (barre de recherche contextuelle par page)
+│       ├── components/      → Icons.jsx (icônes SVG inline), ScrollableTable.jsx (barre de défilement horizontale personnalisée avec flèches), Pagination.jsx (barre de pagination réutilisable), Loader.jsx (spinner de chargement)
+│       ├── hooks/           → usePagination.js (pagination client-side générique : page, taille de page, découpage des données)
+│       ├── pages/           → DashboardPage, PlanningListPage, PlanningGererPage, ChauffeursPage, ClientsPage, ContactsPage, CoursesPage, HistoriquePage, ContactPage
+│       ├── api.js           → Centralise tous les appels fetch vers l'API .NET
+│       ├── ui.css           → Styles réutilisables (card, table, badge, btn, stat-card) façon AdminLTE/Bootstrap
+│       └── App.jsx          → Routing (react-router-dom)
+└── ml/                      → (à créer, étape 2) Python — analyse historique + modèles ML
+```
+
+### Backend (.NET 8 Web API)
+- **ASP.NET Core Web API** — architecture REST pure (contrairement à EpitTrack qui est MVC/Razor server-rendered), pour être consommée par le frontend React via JSON.
+- **Entity Framework Core** + **Npgsql** — accès à la base PostgreSQL.
+- **Swashbuckle (Swagger)** — documentation/test interactif de l'API sur `/swagger`.
+- **CORS** configuré pour autoriser le frontend React (`http://localhost:5173`).
+- Base de données : `epilobe` (PostgreSQL local — **la même base que celle utilisée par EpitTrack**, partagée entre les deux applications).
+- **Authentification JWT + rôles** : table `db_utilisateur` (mot de passe hashé avec BCrypt), `POST /api/Auth/register` et `/login` (endpoints publics). **4 rôles** : `Admin`, `Planificateur` (accès complet), `Visiteur` (lecture seule), `EnAttente` (aucun accès, en attente d'approbation). Le tout premier compte créé sur le système devient automatiquement Admin ; tous les suivants naissent `EnAttente`. Tous les endpoints GET nécessitent `Admin,Planificateur,Visiteur` ; tous les POST/PUT/DELETE nécessitent `Admin,Planificateur` (le Visiteur ne peut jamais écrire, vérifié via 403). `UsersController` (`GET /api/Users`, `PUT /api/Users/{id}/role`, `DELETE /api/Users/{id}`) réservé à `Admin`, avec protection anti-auto-modification/suppression de son propre compte. Token valable 8h (`appsettings.json` → section `Jwt`) — **un changement de rôle ne s'applique qu'après reconnexion** (le token JWT porte le rôle au moment de l'émission, pas de revalidation live).
+
+### Frontend (React + Vite)
+- Application React (Vite) avec `react-router-dom` pour la navigation.
+- **Design "produit SaaS"** (refonte complète) : palette indigo/slate professionnelle (`--primary: #4F46E5`, sidebar `#111827`, surfaces neutres), police **Inter** (Google Fonts), composants avec ombres douces à plusieurs niveaux (`--shadow-sm/md/lg`). Pas de dépendance jQuery/Bootstrap JS — composants React natifs.
+- **Animations** : entrée en fondu des pages/cartes/stat-cards au chargement (`fadeInUp`, décalées en cascade sur le tableau de bord), boutons avec effet de survol (légère élévation + assombrissement), sidebar avec indicateur actif animé (barre latérale) et glissement au survol, navbar avec flou d'arrière-plan (`backdrop-filter`), champ de recherche avec halo au focus, spinner de chargement (`Loader.jsx`) à la place du texte statique.
+- **Navbar** : lien Accueil, lien Contact (infos EPILOBE/tuteur), et une **barre de recherche contextuelle** (`SearchContext` + hook `usePageSearch(placeholder)`) — chaque page déclare son propre placeholder et filtre ses propres données selon la saisie ; la recherche se réinitialise au changement de page.
+- Pages : **Tableau de bord** (stats + planification du jour + aperçu chauffeurs/clients), **Planning** (liste + gestion/affectation), **Courses** (table active `db_courses`, courses pas encore rattachées à une planification), **Chauffeurs** (affiche les dossiers RH `db_chauffeur_dossier`, 16 colonnes : identité, partenaire, coordonnées complètes, voiture, présence Visualimo, contrat, permis), **Clients** (vraie table `db_client`, import EPILOBE — voir §Backend), **Contacts** (`db_contact`), **Historique** (archive `db_courses_historique`, recherche server-side), **Contact** (page statique infos EPILOBE, distincte de la page Contacts).
+- Tous les appels HTTP passent par `src/api.js`, qui centralise l'URL de l'API (`http://localhost:5190`) et attache automatiquement le token JWT (`Authorization: Bearer ...`) à chaque requête.
+- **Authentification** : pages `/login` et `/register` (hors layout principal), `AuthContext` (token + utilisateur + rôle en `localStorage`), `ProtectedRoute` qui redirige vers `/login` si non connecté. Nom de l'utilisateur + bouton déconnexion dans la navbar. Une session expirée (401) déconnecte automatiquement.
+- **Gestion des rôles** : page `/utilisateurs` (`UsersPage.jsx`), lien "Utilisateurs" dans la sidebar **visible uniquement pour l'Admin** (`isAdmin` dans `AuthContext`), route protégée en plus par `AdminRoute` (redirige un non-admin vers `/`). Écran dédié `PendingApprovalPage` affiché à la place du dashboard pour tout compte au rôle `EnAttente`. Le rôle `Visiteur` voit toutes les pages mais sans les actions d'écriture (masquées via `canWrite` dans `AuthContext` : boutons Valider/Affecter/Désaffecter cachés sur les pages Planning).
+- **Réinitialisation de mot de passe (Admin)** : bouton « Réinitialiser le mot de passe » sur chaque compte de la page `/utilisateurs` → `PUT /api/Users/{id}/reset-password` (Admin uniquement), l'Admin saisit un **nouveau** mot de passe qui remplace le hash BCrypt existant. Il n'existe **aucun moyen de consulter le mot de passe d'origine d'un utilisateur** (BCrypt est un hachage à sens unique, y compris pour l'Admin) — c'est un choix de sécurité délibéré et non négociable, la réinitialisation est la seule alternative légitime.
+- **Politique de mot de passe** : tout mot de passe (inscription ou réinitialisation par l'Admin) doit contenir au moins 7 caractères, une minuscule, une majuscule, un chiffre et un caractère spécial parmi `* @ - + =`. Règle centralisée côté backend dans `Services/PasswordPolicy.cs` (regex partagée, réutilisée par `AuthController.Register` et `UsersController.ResetPassword`) et dupliquée côté frontend dans `src/utils/passwordPolicy.js` pour la validation immédiate (page d'inscription + prompt de réinitialisation). Le mot de passe est toujours haché avec **BCrypt** avant stockage (jamais en clair) — c'est le "cryptage" déjà en place.
+- **Afficher/masquer le mot de passe** : composant réutilisable `components/PasswordInput.jsx` (bascule `type="password"`/`type="text"` + icône œil `IconEye`/`IconEyeOff`), utilisé sur les pages Connexion et Inscription.
+
+### Partie IA/ML (étape 2 — non démarrée)
+- Prévue en Python (Scikit-Learn / PyTorch / TensorFlow selon les besoins).
+- Objectif : exploiter les 10 ans d'historique de courses pour améliorer la planification (prédiction de durée de trajet, détection de préférences, estimation de la demande...).
+- S'intégrera avec le solveur OR-Tools (étape 2 également) côté backend .NET.
+
+## 4. Prérequis techniques
+
+- .NET SDK 8.0 (LTS)
+- Node.js + npm
+- PostgreSQL (local), base `epilobe` (déjà créée pour EpitTrack, réutilisée ici)
+- (Étape 2) Python 3.x
+
+## 5. Lancer le projet en local
+
+**Backend** :
+```bash
+cd backend/EpilobeAI.Api
+dotnet run --launch-profile http
+```
+Swagger disponible sur `http://localhost:5190/swagger`.
+
+**Frontend** :
+```bash
+cd frontend
+npm run dev
+```
+Application disponible sur `http://localhost:5173`.
+
+## 6. État d'avancement
+
+- [x] Squelette backend (.NET 8 Web API + EF Core + PostgreSQL + Swagger + CORS)
+- [x] Squelette frontend (React + Vite)
+- [x] Connexion configurée sur la base `epilobe` existante (partagée avec EpitTrack)
+- [x] Modèle de données porté depuis EpitTrack (`Chauffeur`, `Course`, `Planif`, `Planification`, `Preplanif`, `Indisponibilite`, `CourseDeReference`), mappé sur les tables `db_*` existantes
+- [x] Endpoints API CRUD pour les 7 entités + `POST /api/Planifications/{id}/affecter/{idChauffeur}` et `/desaffecter` (équivalent simplifié d'`Affect_chauff`/`Desaffecter` dans EpitTrack, sans le verrou OR-Tools)
+- [x] Frontend React connecté à l'API (pages Planning + Chauffeurs, style AdminLTE, testé en conditions réelles dans le navigateur)
+- [x] Entité/table `CourseHistorique` (`db_courses_historique`) portée depuis EpitTrack + endpoint `GET /api/CoursesHistorique` (recherche + filtre par dates)
+- [x] Pages Tableau de bord, Clients, Courses, Historique, Contact + recherche contextuelle dans la navbar
+- [x] Vraie table `db_client` (nouvelle, propre à ce projet — n'existe pas dans EpitTrack), première migration EF Core du projet (`InitialClientTable`, réduite à la main pour ne créer que cette table), CRUD complet + recherche via `ClientsController`
+- [x] Import CSV réel : **1519 clients** importés depuis l'export EPILOBE (`dotnet run -- import-clients <chemin>`, encodage Windows-1252, voir `Services/ClientImportService.cs`)
+- [x] Colonne `fonction` ajoutée à `db_client` (rôle du contact chez le client, ex: "Directeur") + colonne `email` affichée dans la page Clients (vides pour l'instant, le fichier source EPILOBE ne les contenait pas — remplissables manuellement via l'API)
+- [x] Vraie table `db_contact` (personnes physiques liées à un client, FK `id_client` résolue par correspondance de nom) : **813 contacts importés** depuis l'export EPILOBE (`dotnet run -- import-contacts <chemin>`), les 1155 comptes anonymisés ("ANONYME000xxx") exclus à la demande de l'utilisateur. Page Contacts + endpoint `GET /api/Contacts` (recherche). Import idempotent (basé sur l'`Id` source, ne duplique pas au ré-import) et `dotnet run -- purge-contacts` pour vider la table si besoin.
+- [x] Vraie table `db_chauffeur_dossier` (dossier RH/administratif du chauffeur : identité, pièces justificatives, contrat — 59 colonnes, distinct de `db_chauffeur` qui reste la table opérationnelle de dispatch partagée avec EpitTrack) : **240 dossiers importés** (`dotnet run -- import-chauffeurs <chemin>`, `purge-chauffeur-dossiers` pour vider). Résolution par nom vers `db_chauffeur` (actuellement vide côté EpitTrack, donc aucune correspondance pour l'instant — normal). **Affichée directement dans la page Chauffeurs** (pas de page séparée), 16 colonnes dont le nom du partenaire tel quel (pas de simplification Oui/Non), coordonnées complètes, voiture, présence Visualimo + endpoint `GET /api/ChauffeurDossiers`.
+- [x] Barre de défilement horizontale personnalisée (`ScrollableTable.jsx`) sur tous les tableaux : flèches gauche/droite cliquables + curseur de position, remplace le scroll natif du navigateur (souvent peu visible), tableaux resserrés (police/lignes plus compactes) pour limiter le défilement nécessaire
+- [x] Pagination côté client (`usePagination` + `Pagination.jsx`) sur les 7 tableaux de données (25/50/100 par page, sélecteur + navigation « ‹ page ›  »), réinitialisée automatiquement à la page 1 quand la recherche change
+- [x] Refonte visuelle complète : palette indigo/slate professionnelle, police Inter, animations (fadeInUp, hover, sidebar, backdrop-blur navbar), spinner de chargement, icônes sur les stat-cards
+- [x] **Authentification** (inscription/connexion) : JWT + BCrypt côté backend, table `db_utilisateur`, tous les controllers protégés par `[Authorize]` ; côté frontend, pages Login/Register, `AuthContext`, `ProtectedRoute`, token attaché automatiquement à chaque appel API, déconnexion automatique si session expirée (401). Testé de bout en bout : inscription, connexion, accès bloqué sans token (401), accès autorisé avec token, déconnexion, doublon d'email détecté.
+- [x] **Gestion des rôles (Admin/Planificateur/Visiteur/EnAttente)** : premier compte = Admin auto, les suivants restent `EnAttente` jusqu'à attribution manuelle par un Admin (page `/utilisateurs`, visible seulement pour lui). `Visiteur` = lecture seule (actions d'écriture masquées côté UI + bloquées en 403 côté API), `Planificateur` = accès complet sauf gestion des comptes. Protection anti-auto-modification/suppression de son propre compte Admin. Testé de bout en bout : inscription → EnAttente → écran d'attente dédié → Admin attribue le rôle → reconnexion → accès conforme au rôle (lecture OK/écriture bloquée en 403 pour Visiteur, vérifié via API et UI), lien Admin et route `/utilisateurs` bien inaccessibles pour les autres rôles.
+- [x] **Réinitialisation de mot de passe par l'Admin** : `PUT /api/Users/{id}/reset-password` + bouton dédié sur `/utilisateurs`. Testé de bout en bout via API : réinitialisation du mot de passe d'un compte `Visiteur`, connexion avec l'ancien mot de passe refusée (401), connexion avec le nouveau acceptée.
+- [x] **Politique de complexité du mot de passe** (7 car. min., 1 minuscule, 1 majuscule, 1 chiffre, 1 caractère spécial `* @ - + =`) appliquée à l'inscription et à la réinitialisation admin, validée côté backend (`PasswordPolicy.cs`) et côté frontend (validation immédiate + message d'erreur). Testé via API : mot de passe faible rejeté (400) sur les deux endpoints, mot de passe conforme accepté.
+- [ ] Import de courses réelles (seules les tables clients, contacts et dossiers chauffeurs contiennent des données réelles pour l'instant ; `db_chauffeur`/`db_courses` opérationnelles restent vides)
+- [ ] Système de notification email/SMS au client et au chauffeur lors de l'affectation d'une course (discuté, pas commencé — mode démo/log proposé en attendant les comptes Brevo/Twilio)
+- [ ] Étape 2 : moteur d'optimisation OR-Tools
+- [ ] Étape 2 : modèles Machine Learning sur historique

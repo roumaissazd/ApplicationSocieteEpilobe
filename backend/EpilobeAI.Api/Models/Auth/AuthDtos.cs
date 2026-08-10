@@ -1,0 +1,8 @@
+namespace EpilobeAI.Api.Models.Auth
+{
+    public record RegisterRequest(string Nom, string Email, string MotDePasse);
+
+    public record LoginRequest(string Email, string MotDePasse);
+
+    public record AuthResponse(string Token, string Nom, string Email, string Role);
+}

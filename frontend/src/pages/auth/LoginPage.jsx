@@ -1,0 +1,84 @@
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { api } from '../../api'
+import { useAuth } from '../../context/AuthContext'
+import PasswordInput from '../../components/PasswordInput'
+import './AuthLayout.css'
+
+function LoginPage() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [email, setEmail] = useState('')
+  const [motDePasse, setMotDePasse] = useState('')
+  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  async function onSubmit(e) {
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
+    try {
+      const result = await api.login(email, motDePasse)
+      login(result)
+      const from = location.state?.from?.pathname || '/'
+      navigate(from, { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="auth-shell">
+      <div className="auth-card">
+        <div className="auth-brand">
+          <span className="auth-brand-mark">E</span>
+          <div>
+            <div className="auth-brand-text">EpilobeAI</div>
+            <div className="auth-brand-sub">Transport adapté</div>
+          </div>
+        </div>
+
+        <div className="auth-title">Connexion</div>
+        <div className="auth-subtitle">Accède à ton espace de planification</div>
+
+        {error && <div className="alert alert-danger">{error}</div>}
+
+        <form onSubmit={onSubmit}>
+          <div className="auth-field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+            />
+          </div>
+          <div className="auth-field">
+            <label htmlFor="password">Mot de passe</label>
+            <PasswordInput
+              id="password"
+              required
+              value={motDePasse}
+              onChange={(e) => setMotDePasse(e.target.value)}
+              autoComplete="current-password"
+            />
+          </div>
+          <button type="submit" className="btn btn-primary auth-submit" disabled={loading}>
+            {loading ? 'Connexion...' : 'Se connecter'}
+          </button>
+        </form>
+
+        <div className="auth-switch">
+          Pas encore de compte ? <Link to="/register">Créer un compte</Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default LoginPage
