@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useSearch } from '../context/SearchContext'
 import { useAuth } from '../context/AuthContext'
+import ProfileMenu from '../components/ProfileMenu'
 import {
   IconBuilding,
   IconCalendar,
@@ -12,7 +13,6 @@ import {
   IconRoute,
   IconSearch,
   IconShield,
-  IconUser,
   IconUsers,
 } from '../components/Icons'
 import './Layout.css'
@@ -29,7 +29,7 @@ const navItems = [
 
 function Layout() {
   const { query, setQuery, placeholder } = useSearch()
-  const { auth, isAdmin, logout } = useAuth()
+  const { isAdmin, logout } = useAuth()
   const navigate = useNavigate()
 
   function onLogout() {
@@ -86,10 +86,7 @@ function Layout() {
             />
           </div>
           <div className="app-navbar-right">
-            <span className="navbar-user">
-              <IconUser />
-              {auth?.nom}
-            </span>
+            <ProfileMenu />
             <button type="button" className="navbar-action navbar-logout" onClick={onLogout}>
               <IconLogout />
               <span>Déconnexion</span>

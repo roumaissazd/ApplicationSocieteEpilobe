@@ -1,6 +1,19 @@
-const API_URL = 'http://localhost:5190'
+const API_URL = 'https://localhost:7194'
 
-let authToken = null
+function lireTokenInitial() {
+  try {
+    const raw = localStorage.getItem('epilobeai_auth')
+    return raw ? JSON.parse(raw)?.token ?? null : null
+  } catch {
+    return null
+  }
+}
+
+// Initialisé de façon synchrone (pas dans un useEffect) pour que le token soit déjà
+// attaché aux requêtes dès le tout premier rendu, avant que les pages ne lancent leurs
+// appels API — sinon ces appels partent sans token, reçoivent un 401, et déclenchent
+// une déconnexion automatique juste après une actualisation de page.
+let authToken = lireTokenInitial()
 let onUnauthorized = null
 
 export function setAuthToken(token) {
@@ -11,8 +24,15 @@ export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler
 }
 
+export function urlPhoto(photoUrl) {
+  return photoUrl ? `${API_URL}${photoUrl}` : null
+}
+
 async function request(path, options = {}) {
-  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  const headers = { ...(options.headers || {}) }
+  if (!options.isFormData) {
+    headers['Content-Type'] = 'application/json'
+  }
   if (authToken) {
     headers['Authorization'] = `Bearer ${authToken}`
   }
@@ -36,6 +56,13 @@ async function request(path, options = {}) {
 export const api = {
   register: (nom, email, motDePasse) =>
     request('/api/Auth/register', { method: 'POST', body: JSON.stringify({ nom, email, motDePasse }) }),
+  motDePasseOublie: (email) =>
+    request('/api/Auth/mot-de-passe-oublie', { method: 'POST', body: JSON.stringify({ email }) }),
+  reinitialiserMotDePasse: (token, nouveauMotDePasse) =>
+    request('/api/Auth/reinitialiser-mot-de-passe', {
+      method: 'POST',
+      body: JSON.stringify({ token, nouveauMotDePasse }),
+    }),
   login: (email, motDePasse) =>
     request('/api/Auth/login', { method: 'POST', body: JSON.stringify({ email, motDePasse }) }),
 
@@ -83,4 +110,18 @@ export const api = {
   resetUserPassword: (id, nouveauMotDePasse) =>
     request(`/api/Users/${id}/reset-password`, { method: 'PUT', body: JSON.stringify({ nouveauMotDePasse }) }),
   deleteUser: (id) => request(`/api/Users/${id}`, { method: 'DELETE' }),
+
+  getMonProfil: () => request('/api/Profil'),
+  updateMonProfil: (nom, email, adresse, telephone) =>
+    request('/api/Profil', { method: 'PUT', body: JSON.stringify({ nom, email, adresse, telephone }) }),
+  changerMonMotDePasse: (motDePasseActuel, nouveauMotDePasse) =>
+    request('/api/Profil/mot-de-passe', {
+      method: 'PUT',
+      body: JSON.stringify({ motDePasseActuel, nouveauMotDePasse }),
+    }),
+  uploaderPhotoProfil: (fichier) => {
+    const formData = new FormData()
+    formData.append('photo', fichier)
+    return request('/api/Profil/photo', { method: 'POST', body: formData, isFormData: true })
+  },
 }

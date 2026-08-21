@@ -1141,6 +1141,9 @@ namespace EpilobeAI.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id_utilisateur"));
 
+                    b.Property<string>("adresse")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("date_creation")
                         .HasColumnType("timestamp with time zone");
 
@@ -1156,8 +1159,20 @@ namespace EpilobeAI.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("photo_url")
+                        .HasColumnType("text");
+
+                    b.Property<string>("reset_token")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("reset_token_expiration")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("role")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("telephone")
                         .HasColumnType("text");
 
                     b.HasKey("id_utilisateur");

@@ -153,3 +153,46 @@ export function IconEyeOff(props) {
     </svg>
   )
 }
+
+export function IconCamera(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="14" r="3.5" />
+    </svg>
+  )
+}
+
+export function IconLock(props) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="4" y="11" width="16" height="9" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  )
+}
+
+export function IconChevronRight(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  )
+}
+
+export function IconMapPin(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z" />
+      <circle cx="12" cy="9" r="2.5" />
+    </svg>
+  )
+}
+
+export function IconPhone(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 5c0 8.8 6.2 15 15 15l2-3.5-5-2-1.5 1.5A11 11 0 0 1 8 10l1.5-1.5-2-5L4 5z" />
+    </svg>
+  )
+}

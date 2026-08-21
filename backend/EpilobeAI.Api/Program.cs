@@ -42,6 +42,7 @@ builder.Services.AddScoped<IClientImportService, ClientImportService>();
 builder.Services.AddScoped<IContactImportService, ContactImportService>();
 builder.Services.AddScoped<IChauffeurDossierImportService, ChauffeurDossierImportService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 var jwtSection = builder.Configuration.GetSection("Jwt");
 builder.Services
@@ -130,7 +131,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+var dossierWwwroot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(dossierWwwroot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(dossierWwwroot),
+});
 
 app.UseCors("FrontendReact");
 
