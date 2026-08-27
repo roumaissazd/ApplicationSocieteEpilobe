@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useSearch } from '../context/SearchContext'
 import { useAuth } from '../context/AuthContext'
+import { NotesUnreadProvider, useNotesUnread } from '../context/NotesUnreadContext'
 import ProfileMenu from '../components/ProfileMenu'
 import {
   IconBuilding,
@@ -29,8 +30,17 @@ const navItems = [
 ]
 
 function Layout() {
+  return (
+    <NotesUnreadProvider>
+      <LayoutInner />
+    </NotesUnreadProvider>
+  )
+}
+
+function LayoutInner() {
   const { query, setQuery, placeholder } = useSearch()
   const { isAdmin, canWrite, logout } = useAuth()
+  const { nonLus } = useNotesUnread()
   const navigate = useNavigate()
 
   function onLogout() {
@@ -59,6 +69,7 @@ function Layout() {
             <NavLink to="/notes" className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}>
               <IconMessageCircle className="sidebar-link-icon" />
               <span>Notes internes</span>
+              {nonLus > 0 && <span className="sidebar-link-badge">{nonLus > 9 ? '9+' : nonLus}</span>}
             </NavLink>
           )}
           {isAdmin && (

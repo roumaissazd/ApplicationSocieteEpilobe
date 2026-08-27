@@ -56,6 +56,31 @@ namespace EpilobeAI.Api.Controllers
             return Ok(notes.Select(VersDto));
         }
 
+        [HttpGet("compteur")]
+        public async Task<ActionResult<object>> GetCompteurNonLus()
+        {
+            var idCourant = IdAuteurCourant();
+            var utilisateur = await _context.Utilisateurs.FindAsync(idCourant);
+            var depuis = utilisateur?.notes_dernier_vu ?? DateTime.MinValue;
+
+            var nonLus = await _context.Notes
+                .CountAsync(n => n.date_creation > depuis && n.id_auteur != idCourant);
+
+            return Ok(new { nonLus });
+        }
+
+        [HttpPost("vu")]
+        public async Task<IActionResult> MarquerCommeVu()
+        {
+            var utilisateur = await _context.Utilisateurs.FindAsync(IdAuteurCourant());
+            if (utilisateur == null) return NotFound();
+
+            utilisateur.notes_dernier_vu = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            return Ok(new { nonLus = 0 });
+        }
+
         [HttpPost]
         public async Task<ActionResult<NoteDto>> CreateNote(CreateNoteRequest request)
         {

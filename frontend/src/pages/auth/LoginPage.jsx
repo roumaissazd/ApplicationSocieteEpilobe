@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../api'
 import { useAuth } from '../../context/AuthContext'
 import PasswordInput from '../../components/PasswordInput'
@@ -8,7 +8,6 @@ import './AuthLayout.css'
 function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [error, setError] = useState(null)
@@ -21,8 +20,7 @@ function LoginPage() {
     try {
       const result = await api.login(email, motDePasse)
       login(result)
-      const from = location.state?.from?.pathname || '/'
-      navigate(from, { replace: true })
+      navigate('/', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {

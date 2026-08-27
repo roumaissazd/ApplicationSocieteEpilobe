@@ -139,4 +139,6 @@ export const api = {
   },
   updateNote: (id, contenu) => request(`/api/Notes/${id}`, { method: 'PUT', body: JSON.stringify({ contenu }) }),
   deleteNote: (id) => request(`/api/Notes/${id}`, { method: 'DELETE' }),
+  getNotesCompteur: () => request('/api/Notes/compteur'),
+  marquerNotesVues: () => request('/api/Notes/vu', { method: 'POST' }),
 }

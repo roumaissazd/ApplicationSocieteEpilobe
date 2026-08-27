@@ -1204,6 +1204,9 @@ namespace EpilobeAI.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("notes_dernier_vu")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("photo_url")
                         .HasColumnType("text");
 
