@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import Layout from './layout/Layout'
-import ProtectedRoute, { AdminRoute } from './components/ProtectedRoute'
+import ProtectedRoute, { AdminRoute, CanWriteRoute } from './components/ProtectedRoute'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
@@ -16,6 +16,7 @@ import HistoriquePage from './pages/HistoriquePage'
 import ContactPage from './pages/ContactPage'
 import UsersPage from './pages/UsersPage'
 import EditProfilePage from './pages/EditProfilePage'
+import NotesPage from './pages/NotesPage'
 
 function App() {
   return (
@@ -37,6 +38,10 @@ function App() {
           <Route path="historique" element={<HistoriquePage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="profil/modifier" element={<EditProfilePage />} />
+
+          <Route element={<CanWriteRoute />}>
+            <Route path="notes" element={<NotesPage />} />
+          </Route>
 
           <Route element={<AdminRoute />}>
             <Route path="utilisateurs" element={<UsersPage />} />

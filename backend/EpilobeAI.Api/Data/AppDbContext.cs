@@ -21,6 +21,7 @@ namespace EpilobeAI.Api.Data
         public DbSet<Contact> Contacts { get; set; } = null!;
         public DbSet<ChauffeurDossier> ChauffeurDossiers { get; set; } = null!;
         public DbSet<Utilisateur> Utilisateurs { get; set; } = null!;
+        public DbSet<Note> Notes { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -64,6 +65,12 @@ namespace EpilobeAI.Api.Data
             modelBuilder.Entity<Utilisateur>()
                 .HasIndex(u => u.email)
                 .IsUnique();
+
+            modelBuilder.Entity<Note>()
+                .HasOne(n => n.Auteur)
+                .WithMany()
+                .HasForeignKey(n => n.id_auteur)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

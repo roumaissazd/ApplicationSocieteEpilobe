@@ -881,6 +881,51 @@ namespace EpilobeAI.Api.Migrations
                     b.ToTable("db_indisponibilite", "public");
                 });
 
+            modelBuilder.Entity("EpilobeAI.Api.Models.Note", b =>
+                {
+                    b.Property<int>("id_note")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id_note"));
+
+                    b.Property<string>("contenu")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("date_creation")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("date_modification")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("email_auteur")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("fichier_nom")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("fichier_taille")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("fichier_url")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("id_auteur")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("nom_auteur")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("id_note");
+
+                    b.HasIndex("id_auteur");
+
+                    b.ToTable("db_note", "public");
+                });
+
             modelBuilder.Entity("EpilobeAI.Api.Models.Planif", b =>
                 {
                     b.Property<int>("id_planif")
@@ -1212,6 +1257,16 @@ namespace EpilobeAI.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Chauffeur");
+                });
+
+            modelBuilder.Entity("EpilobeAI.Api.Models.Note", b =>
+                {
+                    b.HasOne("EpilobeAI.Api.Models.Utilisateur", "Auteur")
+                        .WithMany()
+                        .HasForeignKey("id_auteur")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Auteur");
                 });
 
             modelBuilder.Entity("EpilobeAI.Api.Models.Preplanif", b =>

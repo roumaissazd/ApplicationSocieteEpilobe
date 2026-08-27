@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, urlPhoto } from '../api'
 import { useAuth } from '../context/AuthContext'
-import { IconUser } from './Icons'
+import { IconUser, IconMail, IconMapPin, IconPhone } from './Icons'
 
 const ROLE_LABELS = {
   Admin: 'Admin',
@@ -63,6 +63,21 @@ function ProfileMenu() {
           </div>
 
           <span className="badge badge-success">{ROLE_LABELS[auth?.role] ?? auth?.role}</span>
+
+          <div className="profile-menu-info">
+            <div className="profile-menu-info-row">
+              <IconMail width={14} height={14} />
+              <span>{profil?.email ?? auth?.email}</span>
+            </div>
+            <div className="profile-menu-info-row">
+              <IconPhone width={14} height={14} />
+              <span>{profil?.telephone || 'Non renseigné'}</span>
+            </div>
+            <div className="profile-menu-info-row">
+              <IconMapPin width={14} height={14} />
+              <span>{profil?.adresse || 'Non renseignée'}</span>
+            </div>
+          </div>
 
           <button
             type="button"

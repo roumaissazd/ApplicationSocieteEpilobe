@@ -28,6 +28,10 @@ export function urlPhoto(photoUrl) {
   return photoUrl ? `${API_URL}${photoUrl}` : null
 }
 
+export function urlFichier(fichierUrl) {
+  return fichierUrl ? `${API_URL}${fichierUrl}` : null
+}
+
 async function request(path, options = {}) {
   const headers = { ...(options.headers || {}) }
   if (!options.isFormData) {
@@ -124,4 +128,15 @@ export const api = {
     formData.append('photo', fichier)
     return request('/api/Profil/photo', { method: 'POST', body: formData, isFormData: true })
   },
+
+  getNotes: () => request('/api/Notes'),
+  createNote: (contenu) => request('/api/Notes', { method: 'POST', body: JSON.stringify({ contenu }) }),
+  createNoteAvecFichier: (fichier, contenu) => {
+    const formData = new FormData()
+    formData.append('fichier', fichier)
+    if (contenu) formData.append('contenu', contenu)
+    return request('/api/Notes/fichier', { method: 'POST', body: formData, isFormData: true })
+  },
+  updateNote: (id, contenu) => request(`/api/Notes/${id}`, { method: 'PUT', body: JSON.stringify({ contenu }) }),
+  deleteNote: (id) => request(`/api/Notes/${id}`, { method: 'DELETE' }),
 }

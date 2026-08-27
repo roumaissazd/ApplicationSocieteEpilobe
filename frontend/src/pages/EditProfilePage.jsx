@@ -80,6 +80,7 @@ function EditProfilePage() {
       const profil = await api.updateMonProfil(nom, email, adresse, telephone)
       login({ ...auth, nom: profil.nom, email: profil.email })
       setInfosSuccess(true)
+      navigate('/')
     } catch (err) {
       setInfosError(err.message)
     } finally {
@@ -103,6 +104,7 @@ function EditProfilePage() {
       setMotDePasseSuccess(true)
       setMotDePasseActuel('')
       setNouveauMotDePasse('')
+      navigate('/')
     } catch (err) {
       setMotDePasseError(err.message)
     } finally {

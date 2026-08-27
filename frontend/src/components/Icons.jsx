@@ -196,3 +196,85 @@ export function IconPhone(props) {
     </svg>
   )
 }
+
+export function IconSend(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M22 2 11 13" />
+      <path d="M22 2 15 22l-4-9-9-4 20-7z" />
+    </svg>
+  )
+}
+
+export function IconTrash(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 7h16" />
+      <path d="M9 7V4h6v3" />
+      <path d="M6 7l1 13h10l1-13" />
+    </svg>
+  )
+}
+
+export function IconEdit(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+    </svg>
+  )
+}
+
+export function IconCheck(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  )
+}
+
+export function IconX(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M18 6 6 18" />
+      <path d="M6 6l12 12" />
+    </svg>
+  )
+}
+
+export function IconMessageCircle(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M21 12a8 8 0 1 1-3.4-6.6L21 4l-1 3.5A8 8 0 0 1 21 12z" />
+    </svg>
+  )
+}
+
+export function IconPaperclip(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M21 11.5 12.4 20a5 5 0 0 1-7-7L14 4.5a3.5 3.5 0 0 1 5 5L10.5 18a2 2 0 0 1-3-3L15 7.5" />
+    </svg>
+  )
+}
+
+export function IconFileText(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M6 2h9l5 5v15H6z" />
+      <path d="M14 2v5h5" />
+      <path d="M9 13h6" />
+      <path d="M9 17h6" />
+    </svg>
+  )
+}
+
+export function IconDownload(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3v12" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M4 20h16" />
+    </svg>
+  )
+}

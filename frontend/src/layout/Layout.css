@@ -206,12 +206,12 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 260px;
-  background: var(--surface);
+  width: 320px;
+  background: var(--surface-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
-  padding: 1rem;
+  padding: 1.25rem;
   z-index: 50;
   animation: fadeIn 0.15s ease;
 }
@@ -224,8 +224,8 @@
 }
 
 .profile-menu-avatar {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
@@ -242,12 +242,40 @@
 .profile-menu-nom {
   font-weight: 700;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 
 .profile-menu-email {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
+}
+
+.profile-menu-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.profile-menu-info-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.profile-menu-info-row svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.profile-menu-info-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profile-menu-edit {

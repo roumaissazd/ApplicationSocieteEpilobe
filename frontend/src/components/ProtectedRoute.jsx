@@ -27,4 +27,14 @@ export function AdminRoute() {
   return <Outlet />
 }
 
+export function CanWriteRoute() {
+  const { canWrite } = useAuth()
+
+  if (!canWrite) {
+    return <Navigate to="/" replace />
+  }
+
+  return <Outlet />
+}
+
 export default ProtectedRoute

@@ -10,6 +10,7 @@ import {
   IconHome,
   IconLogout,
   IconMail,
+  IconMessageCircle,
   IconRoute,
   IconSearch,
   IconShield,
@@ -29,7 +30,7 @@ const navItems = [
 
 function Layout() {
   const { query, setQuery, placeholder } = useSearch()
-  const { isAdmin, logout } = useAuth()
+  const { isAdmin, canWrite, logout } = useAuth()
   const navigate = useNavigate()
 
   function onLogout() {
@@ -54,6 +55,12 @@ function Layout() {
               <span>{label}</span>
             </NavLink>
           ))}
+          {canWrite && (
+            <NavLink to="/notes" className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}>
+              <IconMessageCircle className="sidebar-link-icon" />
+              <span>Notes internes</span>
+            </NavLink>
+          )}
           {isAdmin && (
             <NavLink to="/utilisateurs" className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}>
               <IconShield className="sidebar-link-icon" />

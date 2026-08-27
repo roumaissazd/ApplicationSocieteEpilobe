@@ -1,5 +1,6 @@
-using System.Net;
-using System.Net.Mail;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
 
 namespace EpilobeAI.Api.Services
 {
@@ -39,18 +40,17 @@ namespace EpilobeAI.Api.Services
 
             var port = int.TryParse(smtp["Port"], out var p) ? p : 587;
 
-            using var client = new SmtpClient(host, port)
-            {
-                Credentials = new NetworkCredential(utilisateur, motDePasse),
-                EnableSsl = true,
-            };
+            var message = new MimeMessage();
+            message.From.Add(MailboxAddress.Parse(expediteur ?? utilisateur));
+            message.To.Add(MailboxAddress.Parse(destinataire));
+            message.Subject = sujet;
+            message.Body = new TextPart("html") { Text = corpsHtml };
 
-            using var message = new MailMessage(expediteur ?? utilisateur, destinataire, sujet, corpsHtml)
-            {
-                IsBodyHtml = true,
-            };
-
-            await client.SendMailAsync(message);
+            using var client = new SmtpClient();
+            await client.ConnectAsync(host, port, SecureSocketOptions.StartTls);
+            await client.AuthenticateAsync(utilisateur, motDePasse);
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
         }
     }
 }
