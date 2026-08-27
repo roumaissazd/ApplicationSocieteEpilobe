@@ -169,6 +169,25 @@
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text);
+  text-decoration: none;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius);
+  transition: background 0.15s ease;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.navbar-user:hover {
+  background: var(--surface-app);
+}
+
+.navbar-user-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .navbar-logout {
@@ -177,6 +196,92 @@
   cursor: pointer;
   font-family: inherit;
   padding: 0;
+}
+
+.profile-menu {
+  position: relative;
+}
+
+.profile-menu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 1.25rem;
+  z-index: 50;
+  animation: fadeIn 0.15s ease;
+}
+
+.profile-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.profile-menu-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.profile-menu-avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.profile-menu-nom {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.profile-menu-email {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.profile-menu-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.profile-menu-info-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.profile-menu-info-row svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.profile-menu-info-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-menu-edit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0.85rem;
 }
 
 .app-navbar-search {

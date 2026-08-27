@@ -5,6 +5,7 @@ obj/
 *.user
 appsettings.Development.json
 appsettings.Local.json
+backend/EpilobeAI.Api/wwwroot/uploads/
 
 # Node / frontend
 node_modules/

@@ -67,6 +67,9 @@ function LoginPage() {
               onChange={(e) => setMotDePasse(e.target.value)}
               autoComplete="current-password"
             />
+            <Link to="/mot-de-passe-oublie" className="auth-forgot-link">
+              Mot de passe oublié ?
+            </Link>
           </div>
           <button type="submit" className="btn btn-primary auth-submit" disabled={loading}>
             {loading ? 'Connexion...' : 'Se connecter'}

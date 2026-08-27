@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useSearch } from '../context/SearchContext'
 import { useAuth } from '../context/AuthContext'
+import ProfileMenu from '../components/ProfileMenu'
 import {
   IconBuilding,
   IconCalendar,
@@ -9,10 +10,10 @@ import {
   IconHome,
   IconLogout,
   IconMail,
+  IconMessageCircle,
   IconRoute,
   IconSearch,
   IconShield,
-  IconUser,
   IconUsers,
 } from '../components/Icons'
 import './Layout.css'
@@ -29,7 +30,7 @@ const navItems = [
 
 function Layout() {
   const { query, setQuery, placeholder } = useSearch()
-  const { auth, isAdmin, logout } = useAuth()
+  const { isAdmin, canWrite, logout } = useAuth()
   const navigate = useNavigate()
 
   function onLogout() {
@@ -54,6 +55,12 @@ function Layout() {
               <span>{label}</span>
             </NavLink>
           ))}
+          {canWrite && (
+            <NavLink to="/notes" className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}>
+              <IconMessageCircle className="sidebar-link-icon" />
+              <span>Notes internes</span>
+            </NavLink>
+          )}
           {isAdmin && (
             <NavLink to="/utilisateurs" className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}>
               <IconShield className="sidebar-link-icon" />
@@ -86,10 +93,7 @@ function Layout() {
             />
           </div>
           <div className="app-navbar-right">
-            <span className="navbar-user">
-              <IconUser />
-              {auth?.nom}
-            </span>
+            <ProfileMenu />
             <button type="button" className="navbar-action navbar-logout" onClick={onLogout}>
               <IconLogout />
               <span>Déconnexion</span>
