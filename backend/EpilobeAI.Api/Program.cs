@@ -41,8 +41,34 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IClientImportService, ClientImportService>();
 builder.Services.AddScoped<IContactImportService, ContactImportService>();
 builder.Services.AddScoped<IChauffeurDossierImportService, ChauffeurDossierImportService>();
+builder.Services.AddScoped<IMissionImportService, MissionImportService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IReservationImportService, ReservationImportService>();
+
+// Face ID + Planification IA : clients du même service IA Python (ai-service/), authentifiés par clé partagée.
+builder.Services.AddHttpClient<IFaceIdService, FaceIdService>((services, client) =>
+{
+    var config = services.GetRequiredService<IConfiguration>();
+    client.BaseAddress = new Uri(config["AiService:BaseUrl"] ?? "http://127.0.0.1:8001");
+    client.Timeout = TimeSpan.FromSeconds(config.GetValue("AiService:TimeoutSeconds", 20));
+    client.DefaultRequestHeaders.Add("X-API-Key", config["AiService:ApiKey"] ?? "");
+});
+builder.Services.AddHttpClient<IPlanificationIaService, PlanificationIaService>((services, client) =>
+{
+    var config = services.GetRequiredService<IConfiguration>();
+    client.BaseAddress = new Uri(config["AiService:BaseUrl"] ?? "http://127.0.0.1:8001");
+    client.Timeout = TimeSpan.FromSeconds(config.GetValue("AiService:TimeoutSeconds", 20));
+    client.DefaultRequestHeaders.Add("X-API-Key", config["AiService:ApiKey"] ?? "");
+});
+builder.Services.AddHttpClient<IPrevisionService, PrevisionService>((services, client) =>
+{
+    var config = services.GetRequiredService<IConfiguration>();
+    client.BaseAddress = new Uri(config["AiService:BaseUrl"] ?? "http://127.0.0.1:8001");
+    client.Timeout = TimeSpan.FromSeconds(config.GetValue("AiService:TimeoutSeconds", 20));
+    client.DefaultRequestHeaders.Add("X-API-Key", config["AiService:ApiKey"] ?? "");
+});
+builder.Services.AddSingleton<IEmpreinteProtection, EmpreinteProtection>();
 
 var jwtSection = builder.Configuration.GetSection("Jwt");
 builder.Services
@@ -71,7 +97,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendReact", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins("http://localhost:5173", "http://localhost:5174")
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -121,6 +147,53 @@ if (args.Length >= 1 && args[0].Equals("purge-chauffeur-dossiers", StringCompari
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var count = await context.Database.ExecuteSqlRawAsync("DELETE FROM public.db_chauffeur_dossier");
     Console.WriteLine($"{count} dossiers chauffeur supprimés.");
+    return;
+}
+
+if (args.Length >= 2 && args[0].Equals("import-missions", StringComparison.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    var importService = scope.ServiceProvider.GetRequiredService<IMissionImportService>();
+    var result = await importService.ImportCsvAsync(args[1]);
+    Console.WriteLine($"{result.Added} missions ajoutées, {result.AlreadyPresent} déjà présentes (ignorées), {result.Ignorees} lignes ignorées (format invalide).");
+    return;
+}
+
+if (args.Length >= 1 && args[0].Equals("purge-missions", StringComparison.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var count = await context.Database.ExecuteSqlRawAsync("DELETE FROM public.db_mission");
+    Console.WriteLine($"{count} missions supprimées.");
+    return;
+}
+
+// Retire de la file "à planifier" les réservations qui correspondent déjà à une course
+// de l'historique (même dossier/date/heure/prise en charge) — utile après un import de CSV
+// de réservations qui contenait en fait d'anciennes courses déjà réalisées.
+if (args.Length >= 1 && args[0].Equals("purger-reservations-historique", StringComparison.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var count = await context.Database.ExecuteSqlRawAsync(@"
+        DELETE FROM public.db_reservation r
+        WHERE EXISTS (
+            SELECT 1 FROM public.db_mission m
+            WHERE m.dossier = r.dossier
+              AND m.date_mission = r.date_course
+              AND COALESCE(m.heure_debut, '00:00:00'::time) = COALESCE(r.heure_debut, '00:00:00'::time)
+              AND COALESCE(TRIM(m.prise_en_charge), '') = COALESCE(TRIM(r.prise_en_charge), '')
+        )");
+    Console.WriteLine($"{count} réservations déjà présentes dans l'historique supprimées de la file.");
+    return;
+}
+
+if (args.Length >= 1 && args[0].Equals("purge-reservations", StringComparison.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var count = await context.Database.ExecuteSqlRawAsync("DELETE FROM public.db_reservation");
+    Console.WriteLine($"{count} réservations supprimées.");
     return;
 }
 

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { PASSWORD_MESSAGE, estMotDePasseValide } from '../utils/passwordPolicy'
 import PasswordInput from '../components/PasswordInput'
 import Loader from '../components/Loader'
+import VisagesProfil from '../components/VisagesProfil'
 import { IconCamera, IconLock, IconChevronRight, IconMapPin, IconMail, IconPhone, IconUser } from '../components/Icons'
 import './auth/AuthLayout.css'
 import './EditProfilePage.css'
@@ -231,6 +232,15 @@ function EditProfilePage() {
               </button>
             </div>
           </form>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">Reconnaissance faciale (Face ID)</h3>
+        </div>
+        <div className="card-body">
+          <VisagesProfil />
         </div>
       </div>
 

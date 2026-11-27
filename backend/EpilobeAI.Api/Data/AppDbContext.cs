@@ -22,6 +22,10 @@ namespace EpilobeAI.Api.Data
         public DbSet<ChauffeurDossier> ChauffeurDossiers { get; set; } = null!;
         public DbSet<Utilisateur> Utilisateurs { get; set; } = null!;
         public DbSet<Note> Notes { get; set; } = null!;
+        public DbSet<Mission> Missions { get; set; } = null!;
+        public DbSet<VisageUtilisateur> VisagesUtilisateurs { get; set; } = null!;
+        public DbSet<Reservation> Reservations { get; set; } = null!;
+        public DbSet<GeocodeCache> GeocodeCaches { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -70,6 +74,28 @@ namespace EpilobeAI.Api.Data
                 .HasOne(n => n.Auteur)
                 .WithMany()
                 .HasForeignKey(n => n.id_auteur)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Mission>()
+                .HasIndex(m => m.source_id)
+                .IsUnique();
+
+            modelBuilder.Entity<VisageUtilisateur>()
+                .HasOne(v => v.Utilisateur)
+                .WithMany()
+                .HasForeignKey(v => v.id_utilisateur)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Reservation>()
+                .HasOne(r => r.ChauffeurPropose)
+                .WithMany()
+                .HasForeignKey(r => r.id_dossier_propose)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Reservation>()
+                .HasOne(r => r.ChauffeurFinal)
+                .WithMany()
+                .HasForeignKey(r => r.id_dossier_final)
                 .OnDelete(DeleteBehavior.SetNull);
         }
     }

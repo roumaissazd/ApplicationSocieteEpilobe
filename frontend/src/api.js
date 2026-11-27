@@ -43,7 +43,9 @@ async function request(path, options = {}) {
 
   const res = await fetch(`${API_URL}${path}`, { ...options, headers })
 
-  if (res.status === 401) {
+  // Un 401 signifie « session expirée »… sauf sur les écrans de connexion, où c'est « identifiants refusés » :
+  // le message du serveur doit alors s'afficher tel quel.
+  if (res.status === 401 && !options.sansSessionExpiree) {
     onUnauthorized?.()
     throw new Error('Session expirée, merci de vous reconnecter.')
   }
@@ -57,6 +59,20 @@ async function request(path, options = {}) {
   return res.json()
 }
 
+// Récupère un fichier protégé (ex. photo de visage) avec le jeton, pour l'afficher via une URL d'objet :
+// un <img src> direct ne peut pas envoyer l'en-tête Authorization.
+async function requestBlob(path) {
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+  if (res.status === 401) {
+    onUnauthorized?.()
+    throw new Error('Session expirée, merci de vous reconnecter.')
+  }
+  if (!res.ok) throw new Error(`Erreur API (${res.status}) sur ${path}`)
+  return res.blob()
+}
+
 export const api = {
   register: (nom, email, motDePasse) =>
     request('/api/Auth/register', { method: 'POST', body: JSON.stringify({ nom, email, motDePasse }) }),
@@ -68,28 +84,24 @@ export const api = {
       body: JSON.stringify({ token, nouveauMotDePasse }),
     }),
   login: (email, motDePasse) =>
-    request('/api/Auth/login', { method: 'POST', body: JSON.stringify({ email, motDePasse }) }),
-
-  getPlanifs: () => request('/api/Planifs'),
-  getPlanif: (id) => request(`/api/Planifs/${id}`),
-  validerPlanif: (planif) =>
-    request(`/api/Planifs/${planif.id_planif}`, {
-      method: 'PUT',
-      body: JSON.stringify({ ...planif, statut: 'validé' }),
+    request('/api/Auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, motDePasse }),
+      sansSessionExpiree: true,
     }),
-  annulerValidationPlanif: (planif) =>
-    request(`/api/Planifs/${planif.id_planif}`, {
-      method: 'PUT',
-      body: JSON.stringify({ ...planif, statut: 'en attente' }),
-    }),
+  // Connexion par le visage : email + photo capturée (vérification 1:1 par l'IA).
+  loginVisage: (email, photo) => {
+    const formData = new FormData()
+    formData.append('email', email)
+    formData.append('image', photo, photo.name || 'visage.jpg')
+    return request('/api/Auth/login-visage', {
+      method: 'POST',
+      body: formData,
+      isFormData: true,
+      sansSessionExpiree: true,
+    })
+  },
 
-  getPlanifications: (idPlanif) => request(`/api/Planifications?id_planif=${idPlanif}`),
-  affecterChauffeur: (idPlanification, idChauffeur) =>
-    request(`/api/Planifications/${idPlanification}/affecter/${idChauffeur}`, { method: 'POST' }),
-  desaffecterChauffeur: (idPlanification) =>
-    request(`/api/Planifications/${idPlanification}/desaffecter`, { method: 'POST' }),
-
-  getChauffeurs: () => request('/api/Chauffeurs'),
 
   getChauffeurDossiers: (search) =>
     request(`/api/ChauffeurDossiers${search ? `?search=${encodeURIComponent(search)}` : ''}`),
@@ -108,6 +120,70 @@ export const api = {
     const qs = params.toString()
     return request(`/api/CoursesHistorique${qs ? `?${qs}` : ''}`)
   },
+
+  getMissions: ({ search, dateDebut, dateFin, page, pageSize } = {}) => {
+    const params = new URLSearchParams()
+    if (search) params.set('search', search)
+    if (dateDebut) params.set('dateDebut', dateDebut)
+    if (dateFin) params.set('dateFin', dateFin)
+    if (page) params.set('page', page)
+    if (pageSize) params.set('pageSize', pageSize)
+    const qs = params.toString()
+    return request(`/api/Missions${qs ? `?${qs}` : ''}`)
+  },
+  importerMissionsCsv: (fichier) => {
+    const formData = new FormData()
+    formData.append('fichier', fichier)
+    return request('/api/Missions/import', { method: 'POST', body: formData, isFormData: true })
+  },
+  getMissionsDuJour: (date) => request(`/api/Missions/jour?date=${date}`),
+  getMissionsStats: ({ dateDebut, dateFin } = {}) => {
+    const params = new URLSearchParams()
+    if (dateDebut) params.set('dateDebut', dateDebut)
+    if (dateFin) params.set('dateFin', dateFin)
+    const qs = params.toString()
+    return request(`/api/Missions/stats${qs ? `?${qs}` : ''}`)
+  },
+  getMissionsStatistiques: ({ dateDebut, dateFin, granularite, statuts } = {}) => {
+    const params = new URLSearchParams()
+    if (dateDebut) params.set('dateDebut', dateDebut)
+    if (dateFin) params.set('dateFin', dateFin)
+    if (granularite) params.set('granularite', granularite)
+    for (const statut of statuts ?? []) params.append('statuts', statut)
+    const qs = params.toString()
+    return request(`/api/Missions/statistiques${qs ? `?${qs}` : ''}`)
+  },
+  getPrevisionDemande: ({ horizonJours } = {}) => {
+    const params = new URLSearchParams()
+    if (horizonJours) params.set('horizonJours', horizonJours)
+    const qs = params.toString()
+    return request(`/api/Missions/prevision${qs ? `?${qs}` : ''}`)
+  },
+
+  getReservations: ({ statut, search, dateDebut, dateFin, page, pageSize } = {}) => {
+    const params = new URLSearchParams()
+    if (statut) params.set('statut', statut)
+    if (search) params.set('search', search)
+    if (dateDebut) params.set('dateDebut', dateDebut)
+    if (dateFin) params.set('dateFin', dateFin)
+    if (page) params.set('page', page)
+    if (pageSize) params.set('pageSize', pageSize)
+    const qs = params.toString()
+    return request(`/api/Reservations${qs ? `?${qs}` : ''}`)
+  },
+  getReservationsStats: () => request('/api/Reservations/stats'),
+  importerReservationsCsv: (fichier) => {
+    const formData = new FormData()
+    formData.append('fichier', fichier)
+    return request('/api/Reservations/import', { method: 'POST', body: formData, isFormData: true })
+  },
+  affecterReservationsAvecIa: () => request('/api/Reservations/affecter-ia', { method: 'POST' }),
+  updateReservation: (id, { chauffeurFinal, idDossierFinal, valider }) =>
+    request(`/api/Reservations/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ chauffeurFinal, idDossierFinal, valider }),
+    }),
+  supprimerReservation: (id) => request(`/api/Reservations/${id}`, { method: 'DELETE' }),
 
   getUsers: () => request('/api/Users'),
   updateUserRole: (id, role) => request(`/api/Users/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) }),
@@ -128,6 +204,19 @@ export const api = {
     formData.append('photo', fichier)
     return request('/api/Profil/photo', { method: 'POST', body: formData, isFormData: true })
   },
+
+  getVisages: () => request('/api/Profil/visages'),
+  // `etape` (face, gauche, droite, haut, bas) : enregistrement guidé, l'IA vérifie la pose de la tête.
+  ajouterVisage: (photo, consentement, etape) => {
+    const formData = new FormData()
+    formData.append('photo', photo, photo.name || 'visage.jpg')
+    formData.append('consentement', consentement ? 'true' : 'false')
+    if (etape) formData.append('etape', etape)
+    return request('/api/Profil/visages', { method: 'POST', body: formData, isFormData: true })
+  },
+  getVisageImage: (id) => requestBlob(`/api/Profil/visages/${id}/image`),
+  supprimerVisage: (id) => request(`/api/Profil/visages/${id}`, { method: 'DELETE' }),
+  supprimerTousVisages: () => request('/api/Profil/visages', { method: 'DELETE' }),
 
   getNotes: () => request('/api/Notes'),
   createNote: (contenu) => request('/api/Notes', { method: 'POST', body: JSON.stringify({ contenu }) }),

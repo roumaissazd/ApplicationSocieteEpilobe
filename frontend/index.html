@@ -11,6 +11,17 @@
       rel="stylesheet"
     />
     <title>EpilobeAI</title>
+    <script>
+      // Applique le thème avant le premier rendu pour éviter un flash clair→sombre au chargement.
+      (function () {
+        try {
+          var sauvegarde = localStorage.getItem('epilobe-theme')
+          if (sauvegarde === 'light' || sauvegarde === 'dark') {
+            document.documentElement.setAttribute('data-theme', sauvegarde)
+          }
+        } catch (erreur) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

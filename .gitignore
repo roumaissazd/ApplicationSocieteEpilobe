@@ -7,6 +7,10 @@ appsettings.Development.json
 appsettings.Local.json
 backend/EpilobeAI.Api/wwwroot/uploads/
 
+# Dataset d'historique (gros fichiers CSV, >100 Mo — dépasse la limite GitHub,
+# gardés en local uniquement ; la donnée elle-même vit dans PostgreSQL, voir db_mission)
+data/
+
 # Node / frontend
 node_modules/
 dist/
@@ -28,3 +32,12 @@ npm-debug.log*
 *.ntvs*
 *.njsproj
 *.sln.docstates
+
+# Photos de visage (donnée biométrique : ne jamais versionner)
+backend/EpilobeAI.Api/App_Data/
+
+# Service IA
+ai-service/.venv/
+ai-service/.env
+ai-service/**/__pycache__/
+ai-service/.pytest_cache/

@@ -1,0 +1,104 @@
+/* Cartes KPI cliquables (ouvrent les statistiques en popup) — déplacées depuis
+   HistoriquePlanificationPage.css : le Dashboard est la page d'accueil, c'est là qu'elles doivent
+   être vues en premier. */
+.hist-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.9rem;
+}
+
+.hist-kpi {
+  position: relative;
+  padding: 1rem 1.1rem 1rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+
+.hist-kpi::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--kpi-couleur);
+}
+
+.hist-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.hist-kpi-icone {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--kpi-couleur) 12%, var(--surface-card));
+  color: var(--kpi-couleur);
+  margin-bottom: 0.7rem;
+}
+
+.hist-kpi-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hist-kpi-valeur {
+  margin-top: 0.2rem;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Carte KPI cliquable : ouvre les statistiques de sa catégorie */
+.hist-kpi-bouton {
+  display: block;
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.hist-kpi-bouton:focus-visible {
+  outline: 2px solid var(--kpi-couleur);
+  outline-offset: 2px;
+}
+
+.hist-kpi-bouton.actif {
+  border-color: var(--kpi-couleur);
+  background: color-mix(in srgb, var(--kpi-couleur) 6%, var(--surface-card));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kpi-couleur) 18%, transparent);
+}
+
+.hist-kpi-lien {
+  display: block;
+  margin-top: 0.55rem;
+  color: var(--kpi-couleur);
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.75;
+  transition: opacity 0.15s ease;
+}
+
+.hist-kpi-bouton:hover .hist-kpi-lien,
+.hist-kpi-bouton.actif .hist-kpi-lien {
+  opacity: 1;
+}
+
+.hist-stats-zone:empty {
+  display: none;
+}

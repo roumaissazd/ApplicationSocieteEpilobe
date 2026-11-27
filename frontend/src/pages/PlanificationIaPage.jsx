@@ -1,0 +1,576 @@
+import { useEffect, useRef, useState } from 'react'
+import { api } from '../api'
+import { usePageSearch } from '../context/SearchContext'
+import Loader from '../components/Loader'
+import Pagination from '../components/Pagination'
+import { IconCheck, IconEdit, IconFile, IconSparkles, IconTrash, IconUpload } from '../components/Icons'
+import { estFichierCsv, formaterTaille, TAILLE_MAX_CSV } from '../utils/importCsv'
+import { formatNombre } from '../utils/statistiques'
+import './PlanificationIaPage.css'
+
+const LIBELLES_STATUT = {
+  Importee: { texte: 'À traiter', badge: 'badge-secondary', couleur: 'var(--secondary)' },
+  Proposee: { texte: 'Proposée par l’IA', badge: 'badge-info', couleur: 'var(--info)' },
+  NouveauClient: { texte: 'Nouveau client', badge: 'badge-warning', couleur: 'var(--warning)' },
+  Validee: { texte: 'Validée', badge: 'badge-success', couleur: 'var(--success)' },
+}
+
+// `r.statut` (valeur stockée en base) est en PascalCase ("Importee"), mais le JSON de
+// /api/Reservations/stats sérialise ses propriétés en camelCase ("importee") : deux
+// casses différentes pour le même concept, selon qu'on lit une valeur ou une clé d'objet.
+const CLES_STATS = { Importee: 'importee', Proposee: 'proposee', NouveauClient: 'nouveauClient', Validee: 'validee' }
+
+function formatDate(iso) {
+  if (!iso) return '-'
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR')
+}
+
+function formatHeure(heure) {
+  if (!heure) return '-'
+  return heure.slice(0, 5)
+}
+
+function formatJourLong(iso) {
+  if (!iso) return ''
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+function decalerJour(iso, nombreDeJours) {
+  const d = new Date(`${iso}T00:00:00`)
+  d.setDate(d.getDate() + nombreDeJours)
+  const annee = d.getFullYear()
+  const mois = String(d.getMonth() + 1).padStart(2, '0')
+  const jour = String(d.getDate()).padStart(2, '0')
+  return `${annee}-${mois}-${jour}`
+}
+
+function nomDossier(d) {
+  return `${d.prenom ?? ''} ${d.nom ?? ''}`.trim()
+}
+
+// Encode id + nom dans la valeur du <select> pour retrouver les deux au changement,
+// sans dépendre d'une correspondance texte fragile.
+function valeurOption(id, nom) {
+  return `${id ?? ''}|${nom ?? ''}`
+}
+
+function decoderValeur(valeur) {
+  const [id, ...reste] = valeur.split('|')
+  return { idDossierFinal: id ? Number(id) : null, chauffeurFinal: reste.join('|') || null }
+}
+
+// Les ~240 chauffeurs ne sont montés en <option> que pour la ligne en cours d'édition :
+// avec 50 lignes par page, un <select> toujours complet par ligne aurait mis ~12 000
+// <option> dans le DOM rien que pour cette page, ce qui alourdit nettement le rendu.
+function SelectChauffeur({ reservation, chauffeurs, onChange, disabled }) {
+  const [enEdition, setEnEdition] = useState(false)
+
+  if (!enEdition) {
+    return (
+      <button
+        type="button"
+        className="ia-chauffeur-affiche"
+        disabled={disabled}
+        onClick={() => setEnEdition(true)}
+      >
+        {reservation.chauffeurFinal || '— Choisir un chauffeur —'}
+      </button>
+    )
+  }
+
+  const valeurActuelle = valeurOption(reservation.idDossierFinal, reservation.chauffeurFinal)
+  const optionIntrouvable =
+    reservation.chauffeurFinal &&
+    !chauffeurs.some((d) => d.id_dossier === reservation.idDossierFinal && nomDossier(d) === reservation.chauffeurFinal)
+
+  return (
+    <select
+      className="ia-select"
+      value={valeurActuelle}
+      disabled={disabled}
+      autoFocus
+      onBlur={() => setEnEdition(false)}
+      onChange={(e) => {
+        onChange(decoderValeur(e.target.value))
+        setEnEdition(false)
+      }}
+    >
+      <option value={valeurOption(null, null)}>— Choisir un chauffeur —</option>
+      {optionIntrouvable && (
+        <option value={valeurActuelle} disabled>
+          {reservation.chauffeurFinal} (proposé, pas dans la liste)
+        </option>
+      )}
+      {chauffeurs.map((d) => (
+        <option key={d.id_dossier} value={valeurOption(d.id_dossier, nomDossier(d))}>
+          {nomDossier(d)}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+function PlanificationIaPage() {
+  const recherche = usePageSearch('Rechercher un dossier, un client...')
+  const [reservations, setReservations] = useState([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(50)
+  const [jour, setJour] = useState('')
+  const [stats, setStats] = useState({ importee: 0, proposee: 0, nouveauClient: 0, validee: 0, dateMin: null, dateMax: null })
+  const [chauffeurs, setChauffeurs] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [enImport, setEnImport] = useState(false)
+  const [fichierChoisi, setFichierChoisi] = useState(null)
+  const [resultatImport, setResultatImport] = useState(null)
+  const [enTraitementIa, setEnTraitementIa] = useState(false)
+  const [idsEnCours, setIdsEnCours] = useState(() => new Set())
+  const champFichier = useRef(null)
+
+  const modeRecherche = recherche.trim() !== ''
+  const dateMin = stats.dateMin ?? ''
+  const dateMax = stats.dateMax ?? ''
+
+  async function chargerStatsEtChauffeurs() {
+    try {
+      const [statsData, chauffeursData] = await Promise.all([api.getReservationsStats(), api.getChauffeurDossiers()])
+      setStats(statsData)
+      setJour((jourCourant) => jourCourant || statsData.dateMax || '')
+      setChauffeurs(chauffeursData)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function chargerPage() {
+    if (!modeRecherche && !jour) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    try {
+      const resultat = modeRecherche
+        ? await api.getReservations({ search: recherche, page, pageSize })
+        : await api.getReservations({ dateDebut: jour, dateFin: jour, page, pageSize })
+      setReservations(resultat.items)
+      setTotal(resultat.total)
+      setError(null)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function chargerTout() {
+    await Promise.all([chargerPage(), chargerStatsEtChauffeurs()])
+  }
+
+  useEffect(() => {
+    chargerStatsEtChauffeurs()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    setPage(1)
+  }, [recherche, jour, pageSize])
+
+  useEffect(() => {
+    chargerPage()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, pageSize, jour, recherche])
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const jourPrecedentDesactive = modeRecherche || !jour || !dateMin || jour <= dateMin
+  const jourSuivantDesactive = modeRecherche || !jour || !dateMax || jour >= dateMax
+
+  async function onFichierChoisi(fichier) {
+    if (!fichier) return
+    setFichierChoisi(fichier)
+    if (!estFichierCsv(fichier.name)) {
+      setResultatImport({ erreur: 'Seuls les fichiers .csv sont acceptés.' })
+      return
+    }
+    if (fichier.size > TAILLE_MAX_CSV) {
+      setResultatImport({ erreur: 'Fichier trop volumineux (150 Mo max).' })
+      return
+    }
+
+    setEnImport(true)
+    setResultatImport(null)
+    try {
+      const resultat = await api.importerReservationsCsv(fichier)
+      setResultatImport(resultat)
+      setPage(1)
+      setJour('') // un nouvel import peut couvrir d'autres dates : on reprend le dernier jour du nouveau lot
+      await chargerTout()
+    } catch (err) {
+      setResultatImport({ erreur: err.message })
+    } finally {
+      setEnImport(false)
+    }
+  }
+
+  async function onAffecterIa() {
+    setEnTraitementIa(true)
+    try {
+      await api.affecterReservationsAvecIa()
+      setPage(1)
+      await chargerTout()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setEnTraitementIa(false)
+    }
+  }
+
+  async function sauvegarder(reservation, { chauffeurFinal, idDossierFinal, valider }) {
+    setIdsEnCours((courants) => new Set(courants).add(reservation.idReservation))
+    try {
+      const miseAJour = await api.updateReservation(reservation.idReservation, {
+        chauffeurFinal,
+        idDossierFinal,
+        valider,
+      })
+      setReservations((courants) =>
+        courants.map((r) => (r.idReservation === reservation.idReservation ? miseAJour : r)),
+      )
+      if (valider) {
+        api.getReservationsStats().then(setStats).catch(() => {})
+      }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIdsEnCours((courants) => {
+        const suite = new Set(courants)
+        suite.delete(reservation.idReservation)
+        return suite
+      })
+    }
+  }
+
+  async function onSupprimer(reservation) {
+    if (!confirm('Supprimer cette réservation ?')) return
+    setIdsEnCours((courants) => new Set(courants).add(reservation.idReservation))
+    try {
+      await api.supprimerReservation(reservation.idReservation)
+      setReservations((courants) => courants.filter((r) => r.idReservation !== reservation.idReservation))
+      setTotal((t) => t - 1)
+      api.getReservationsStats().then(setStats).catch(() => {})
+    } catch (err) {
+      setError(err.message)
+      setIdsEnCours((courants) => {
+        const suite = new Set(courants)
+        suite.delete(reservation.idReservation)
+        return suite
+      })
+    }
+  }
+
+  const aTraiter = stats.importee > 0
+
+  return (
+    <div className="ia-page">
+      <header className="ia-header">
+        <div>
+          <h1 className="ia-title">Planification</h1>
+          <p className="ia-subtitle">
+            Importe les réservations clients, puis laisse l'IA proposer un chauffeur à partir de l'historique.
+            Tout reste modifiable avant validation.
+          </p>
+        </div>
+      </header>
+
+      <section className="ia-card">
+        <div className="ia-card-header">
+          <h2>1. Importer les réservations</h2>
+        </div>
+        <div className="ia-card-body">
+          <div
+            className="ia-dropzone"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault()
+              if (!enImport) onFichierChoisi(e.dataTransfer.files?.[0])
+            }}
+          >
+            <IconUpload width={26} height={26} aria-hidden="true" />
+            <div className="ia-dropzone-texte">
+              <strong>Glisse le CSV de réservations ici</strong>
+              <span>ou</span>
+            </div>
+            <button type="button" className="btn btn-primary" disabled={enImport} onClick={() => champFichier.current?.click()}>
+              {enImport ? 'Import en cours…' : 'Parcourir…'}
+            </button>
+            <input
+              ref={champFichier}
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={(e) => {
+                onFichierChoisi(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </div>
+
+          {fichierChoisi && (
+            <div className="ia-fichier-choisi">
+              <IconFile width={15} height={15} aria-hidden="true" />
+              <span className="ia-fichier-nom">{fichierChoisi.name}</span>
+              <span className="ia-fichier-taille">{formaterTaille(fichierChoisi.size)}</span>
+              {enImport && <span className="spinner" aria-hidden="true" />}
+            </div>
+          )}
+
+          {resultatImport?.erreur && <div className="alert alert-danger">{resultatImport.erreur}</div>}
+          {resultatImport && !resultatImport.erreur && (
+            <div className="alert alert-success">
+              <IconFile width={14} height={14} aria-hidden="true" /> {formatNombre(resultatImport.ajoutees)} réservation(s)
+              ajoutée(s) à planifier
+              {resultatImport.archiveesHistorique > 0 &&
+                `, ${formatNombre(resultatImport.archiveesHistorique)} déjà passée(s) et classée(s) automatiquement dans l'historique`}
+              {resultatImport.dejaDansHistorique > 0 &&
+                `, ${formatNombre(resultatImport.dejaDansHistorique)} déjà dans l'historique (ignorée(s))`}
+              {resultatImport.ignorees > 0 && `, ${formatNombre(resultatImport.ignorees)} ligne(s) ignorée(s)`}.
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="ia-card">
+        <div className="ia-card-header">
+          <h2>2. Affecter un chauffeur</h2>
+          <button type="button" className="btn btn-primary ia-bouton-ia" disabled={!aTraiter || enTraitementIa} onClick={onAffecterIa}>
+            <IconSparkles width={16} height={16} aria-hidden="true" />
+            {enTraitementIa ? 'Analyse en cours…' : `Affecter chauffeur avec IA${aTraiter ? ` (${stats.importee})` : ''}`}
+          </button>
+        </div>
+        <div className="ia-card-body">
+          {enTraitementIa && (
+            <div className="alert alert-info">
+              Géolocalisation des adresses et calcul en cours — peut prendre plusieurs minutes sur un
+              gros import (une seule fois : les adresses déjà vues sont mises en cache pour les
+              prochaines fois). Ne recharge pas la page ni ne reclique pendant ce temps.
+            </div>
+          )}
+          <div className="ia-jour">
+            <div className="ia-jour-navigation">
+              <button
+                type="button"
+                className="ia-jour-bouton"
+                onClick={() => setJour(decalerJour(jour, -1))}
+                disabled={jourPrecedentDesactive}
+                aria-label="Jour précédent"
+              >
+                ‹ Jour précédent
+              </button>
+              <input
+                type="date"
+                value={jour}
+                min={dateMin || undefined}
+                max={dateMax || undefined}
+                disabled={modeRecherche}
+                onChange={(e) => e.target.value && setJour(e.target.value)}
+                aria-label="Choisir un jour"
+              />
+              <button
+                type="button"
+                className="ia-jour-bouton"
+                onClick={() => setJour(decalerJour(jour, 1))}
+                disabled={jourSuivantDesactive}
+                aria-label="Jour suivant"
+              >
+                Jour suivant ›
+              </button>
+              {!modeRecherche && dateMax && jour !== dateMax && (
+                <button type="button" className="ia-jour-lien" onClick={() => setJour(dateMax)}>
+                  Dernier jour de données
+                </button>
+              )}
+            </div>
+            <div className="ia-jour-resume">
+              {modeRecherche ? (
+                <span>
+                  Recherche « {recherche} »
+                  <span className="ia-jour-note"> · efface la recherche pour revenir à la vue par jour</span>
+                </span>
+              ) : (
+                <>
+                  <span className="ia-jour-date">{formatJourLong(jour)}</span>
+                  <span className="ia-jour-compte">{formatNombre(total)} réservation(s)</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="ia-kpis">
+            {Object.entries(LIBELLES_STATUT).map(([cle, info]) => (
+              <div key={cle} className="ia-kpi" style={{ '--kpi-couleur': info.couleur }}>
+                <div className="ia-kpi-label">{info.texte}</div>
+                <div className="ia-kpi-valeur">{formatNombre(stats[CLES_STATS[cle]])}</div>
+              </div>
+            ))}
+          </div>
+
+          {error && <div className="alert alert-danger">{error}</div>}
+
+          {loading ? (
+            <Loader />
+          ) : reservations.length === 0 ? (
+            <div className="alert alert-info">
+              {modeRecherche
+                ? 'Aucune réservation trouvée pour cette recherche.'
+                : total === 0 && !jour
+                  ? 'Aucune réservation importée pour le moment.'
+                  : 'Aucune réservation ce jour-là.'}
+            </div>
+          ) : (
+            <div className="ia-table-scroll">
+              <table className="ia-table">
+                <thead>
+                  <tr>
+                    <th>Dossier</th>
+                    <th>Statut</th>
+                    <th>Date</th>
+                    <th>Client et passager</th>
+                    <th>Trajet</th>
+                    <th>Proposition IA</th>
+                    <th>Chauffeur affecté</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reservations.map((r) => {
+                    const info = LIBELLES_STATUT[r.statut] ?? LIBELLES_STATUT.Importee
+                    const enCours = idsEnCours.has(r.idReservation)
+                    return (
+                      <tr key={r.idReservation} data-statut={r.statut}>
+                        <td>
+                          <span className="ia-dossier">{r.dossier}</span>
+                        </td>
+                        <td>
+                          <span className={`badge ${info.badge}`}>{info.texte}</span>
+                        </td>
+                        <td>
+                          <div className="ia-cellule-principal">{formatDate(r.dateCourse)}</div>
+                          <div className="ia-cellule-secondaire">{formatHeure(r.heureDebut)}</div>
+                        </td>
+                        <td>
+                          <div className="ia-cellule-principal">{r.nomClient}</div>
+                          <div className="ia-cellule-secondaire">{r.passagers}</div>
+                        </td>
+                        <td className="ia-trajet" title={`${r.priseEnCharge ?? ''} → ${r.destination ?? ''}`}>
+                          {r.priseEnCharge ?? '-'} → {r.destination ?? '-'}
+                          {r.typeVehicule && <div className="ia-type-vehicule">Véhicule : {r.typeVehicule}</div>}
+                        </td>
+                        <td>
+                          {r.chauffeurPropose ? (
+                            <>
+                              <div className="ia-cellule-principal">{r.chauffeurPropose}</div>
+                              <div className="ia-cellule-secondaire" title={r.raisonIa}>
+                                {r.raisonIa}
+                              </div>
+                              {r.favorisHistorique && (
+                                <div className="ia-favoris">Favoris : {r.favorisHistorique}</div>
+                              )}
+                              {r.distanceKmPrecedente != null && (
+                                <div className="ia-favoris">
+                                  ≈ {r.distanceKmPrecedente.toFixed(1)} km de la course précédente de ce chauffeur
+                                </div>
+                              )}
+                            </>
+                          ) : r.statut === 'Importee' ? (
+                            <span className="ia-cellule-secondaire">Pas encore traité</span>
+                          ) : (
+                            <span className="ia-pas-historique" title={r.raisonIa}>Aucun historique pour ce client</span>
+                          )}
+                        </td>
+                        <td>
+                          <SelectChauffeur
+                            reservation={r}
+                            chauffeurs={chauffeurs}
+                            disabled={enCours}
+                            onChange={({ chauffeurFinal, idDossierFinal }) =>
+                              sauvegarder(r, { chauffeurFinal, idDossierFinal, valider: false })
+                            }
+                          />
+                        </td>
+                        <td>
+                          <div className="ia-actions-groupe">
+                            {r.statut === 'Validee' ? (
+                              <>
+                                <span className="ia-valide">
+                                  <IconCheck width={14} height={14} aria-hidden="true" /> Validée
+                                </span>
+                                <button
+                                  type="button"
+                                  className="ia-action-btn"
+                                  disabled={enCours}
+                                  aria-label="Modifier cette affectation"
+                                  onClick={() =>
+                                    sauvegarder(r, {
+                                      chauffeurFinal: r.chauffeurFinal,
+                                      idDossierFinal: r.idDossierFinal,
+                                      valider: false,
+                                    })
+                                  }
+                                >
+                                  <IconEdit width={14} height={14} />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-success ia-bouton-valider"
+                                disabled={!r.chauffeurFinal || enCours}
+                                onClick={() =>
+                                  sauvegarder(r, {
+                                    chauffeurFinal: r.chauffeurFinal,
+                                    idDossierFinal: r.idDossierFinal,
+                                    valider: true,
+                                  })
+                                }
+                              >
+                                Valider
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="ia-action-btn ia-action-btn-danger"
+                              disabled={enCours}
+                              aria-label="Supprimer cette réservation"
+                              onClick={() => onSupprimer(r)}
+                            >
+                              <IconTrash width={14} height={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            pageSize={pageSize}
+            onPageSizeChange={setPageSize}
+            total={total}
+          />
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export default PlanificationIaPage

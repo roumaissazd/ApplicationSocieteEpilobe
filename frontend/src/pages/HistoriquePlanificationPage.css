@@ -1,0 +1,483 @@
+.hist-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  animation: fadeInUp 0.35s var(--ease) both;
+}
+
+.hist-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.hist-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.hist-subtitle {
+  margin: 0.3rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  max-width: 640px;
+}
+
+.hist-header-actions {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.hist-period {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.6rem 0.95rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.hist-period-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+}
+
+.hist-period-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-jour {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.hist-jour-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.hist-jour-bouton {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface-card);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.hist-jour-bouton:hover:not(:disabled) {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.hist-jour-bouton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hist-jour input[type='date'] {
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--surface-card);
+  color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hist-jour input[type='date']:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.hist-jour input[type='date']:disabled {
+  opacity: 0.5;
+}
+
+.hist-jour-lien {
+  margin-left: 0.2rem;
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hist-jour-resume {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.hist-jour-date {
+  font-weight: 700;
+  color: var(--text);
+  text-transform: capitalize;
+}
+
+.hist-jour-compte {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.hist-jour-note {
+  color: var(--text-faint);
+}
+
+.hist-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.hist-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.hist-card-header h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hist-card-meta {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-card-body {
+  padding: 1rem 1.2rem 1.2rem;
+}
+
+/* En-tête repliable (flèche à côté du titre) */
+.hist-card-toggle {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.hist-card-toggle:hover {
+  background: var(--primary-light);
+}
+
+.hist-card-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.hist-card-toggle.ouvert {
+  border-bottom-color: var(--border);
+}
+
+.hist-card-titre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.hist-chevron {
+  flex-shrink: 0;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--primary-light);
+  color: var(--primary);
+  transform: rotate(180deg); /* ferme : › */
+  transition: transform 0.2s var(--ease);
+}
+
+.hist-card-toggle.ouvert .hist-chevron {
+  transform: rotate(-90deg); /* ouvert : ⌄ */
+}
+
+.hist-card-aide {
+  color: var(--text-faint);
+}
+
+.hist-filtres-note {
+  align-self: center;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-style: italic;
+}
+
+.hist-barre {
+  display: flex;
+  height: 14px;
+  margin: 1.1rem 1.2rem 0.9rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-app);
+}
+
+.hist-barre-segment {
+  height: 100%;
+  transition: width 0.4s var(--ease);
+}
+
+.hist-barre-segment + .hist-barre-segment {
+  border-left: 2px solid var(--surface-card);
+}
+
+.hist-legende {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.6rem 1rem;
+  padding: 0 1.2rem 1rem;
+}
+
+.hist-legende-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+}
+
+.hist-legende-pastille {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.hist-legende-label {
+  color: var(--text-muted);
+}
+
+.hist-legende-valeur {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-legende-valeur small {
+  margin-left: 0.4rem;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.hist-details {
+  border-top: 1px solid var(--border);
+  padding: 0.7rem 1.2rem;
+  font-size: 0.85rem;
+}
+
+.hist-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+  user-select: none;
+}
+
+.hist-details-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+.hist-details-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hist-details-nombre {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-table {
+  width: 100%;
+  min-width: 1000px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.84rem;
+}
+
+.hist-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.7rem 1rem;
+  background: var(--primary);
+  border-bottom: 1px solid var(--primary-hover);
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* Traits verticaux entre les colonnes, comme sur les autres tableaux (même épaisseur : 1px). */
+.hist-table th:not(:last-child),
+.hist-table td:not(:last-child) {
+  border-right: 1px solid var(--border);
+}
+
+.hist-table thead th:not(:last-child) {
+  border-right-color: rgba(255, 255, 255, 0.22);
+}
+
+.hist-table tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  text-align: left;
+}
+
+.hist-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.hist-table tbody tr:hover {
+  background: var(--primary-light);
+}
+
+.hist-table tbody tr td:first-child {
+  box-shadow: inset 3px 0 0 var(--groupe-couleur, transparent);
+}
+
+.hist-table tbody tr[data-groupe='en_attente'] { --groupe-couleur: var(--warning); }
+.hist-table tbody tr[data-groupe='en_cours'] { --groupe-couleur: var(--info); }
+.hist-table tbody tr[data-groupe='terminee'] { --groupe-couleur: var(--success); }
+.hist-table tbody tr[data-groupe='facturation'] { --groupe-couleur: var(--purple); }
+.hist-table tbody tr[data-groupe='annulee'] { --groupe-couleur: var(--danger); }
+
+.hist-table .badge {
+  white-space: nowrap;
+}
+
+.hist-cellule {
+  min-width: 0;
+  max-width: 220px;
+}
+
+.hist-cellule-principal {
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hist-cellule-secondaire {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hist-trajet {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 460px;
+}
+
+.hist-trajet .hist-cellule {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+
+.hist-trajet .hist-cellule-principal {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.hist-trajet-fleche {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.hist-non-assigne {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--text-faint);
+}
+
+.hist-num {
+  text-align: right !important;
+}
+
+.hist-prix {
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hist-dossier {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: var(--surface-app);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .hist-period {
+    align-items: flex-start;
+  }
+}
