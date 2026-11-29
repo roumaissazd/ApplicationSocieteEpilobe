@@ -24,7 +24,13 @@ from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 
 from .config import Settings
 from .planification_engine import construire_favoris_par_client, construire_types_vehicule_par_chauffeur, normaliser
-from .schemas import AffectationReponse, ChauffeurCandidatEntree, CourseHistoriqueEntree, ReservationSequencage
+from .schemas import (
+    AffectationReponse,
+    ChauffeurCandidatEntree,
+    CourseHistoriqueEntree,
+    ReservationSequencage,
+    SequencementReponse,
+)
 
 # Coût additionnel (en "minutes équivalentes") quand le chauffeur choisi n'est pas le favori
 # historique du client : assez grand pour influencer le choix, pas assez pour jamais l'imposer
@@ -43,19 +49,33 @@ def sequencer(
     historique: list[CourseHistoriqueEntree],
     chauffeurs: list[ChauffeurCandidatEntree],
     reglages: Settings,
-) -> list[AffectationReponse]:
+) -> SequencementReponse:
     favoris_par_client = construire_favoris_par_client(historique)
     types_par_chauffeur = construire_types_vehicule_par_chauffeur(historique)
 
     resultats: dict[int, AffectationReponse] = {}
+    km_optimise_total = 0.0
+    km_naif_total = 0.0
     reservations_triees = sorted(reservations, key=lambda r: r.date_course)
     for _, groupe in groupby(reservations_triees, key=lambda r: r.date_course):
-        for affectation in _sequencer_un_jour(
+        affectations_jour, km_optimise_jour, km_naif_jour = _sequencer_un_jour(
             list(groupe), chauffeurs, favoris_par_client, types_par_chauffeur, reglages
-        ):
+        )
+        for affectation in affectations_jour:
             resultats[affectation.id_reservation] = affectation
+        km_optimise_total += km_optimise_jour
+        km_naif_total += km_naif_jour
 
-    return [resultats[r.id_reservation] for r in reservations]
+    gain_pourcentage = (
+        round(100 * (1 - km_optimise_total / km_naif_total), 1) if km_naif_total > 0 else 0.0
+    )
+
+    return SequencementReponse(
+        affectations=[resultats[r.id_reservation] for r in reservations],
+        km_total_optimise=round(km_optimise_total, 2),
+        km_total_naif=round(km_naif_total, 2),
+        gain_pourcentage=gain_pourcentage,
+    )
 
 
 def _distance_km(a: tuple[float, float] | None, b: tuple[float, float] | None) -> float | None:
@@ -85,13 +105,83 @@ def _sans_proposition(reservation: ReservationSequencage, favoris: Counter | Non
     )
 
 
+def _affectation_naive(
+    n: int,
+    heure_minutes: list[int],
+    duree_minutes: list[int],
+    compat: list[list[bool]],
+    chauffeurs_indices_valides: list[int],
+    favoris_resolus: list[Counter | None],
+    chauffeurs_valides: list[ChauffeurCandidatEntree],
+) -> list[int | None]:
+    """Dispatch "à la main", sans réflexion sur l'enchaînement géographique de la journée : pour
+    chaque réservation, dans l'ordre chronologique, le chauffeur favori du client s'il est libre et
+    compatible, sinon le premier chauffeur compatible libre. Sert uniquement de référence de
+    comparaison (voir km_total_naif) — jamais proposé comme affectation réelle."""
+    ordre = sorted(range(n), key=lambda i: heure_minutes[i])
+    occupations: list[list[tuple[int, int]]] = [[] for _ in chauffeurs_valides]
+    affectation: list[int | None] = [None] * n
+
+    def libre(v: int, i: int) -> bool:
+        return not any(
+            heure_minutes[i] < debut + duree and debut < heure_minutes[i] + duree_minutes[i]
+            for debut, duree in occupations[v]
+        )
+
+    for i in ordre:
+        candidats = [
+            v for v in range(len(chauffeurs_valides)) if compat[i][chauffeurs_indices_valides[v]] and libre(v, i)
+        ]
+        if not candidats:
+            continue
+
+        favoris = favoris_resolus[i]
+        favori_nom = normaliser(favoris.most_common(1)[0][0]) if favoris else None
+        choix = (
+            next((v for v in candidats if normaliser(chauffeurs_valides[v].nom) == favori_nom), None)
+            if favori_nom
+            else None
+        )
+        if choix is None:
+            choix = candidats[0]
+
+        occupations[choix].append((heure_minutes[i], duree_minutes[i]))
+        affectation[i] = choix
+
+    return affectation
+
+
+def _distance_totale_km(
+    affectation: list[int | None],
+    nb_vehicules: int,
+    heure_minutes: list[int],
+    pickup: list[tuple[float, float] | None],
+    dropoff: list[tuple[float, float] | None],
+) -> float:
+    """Somme des distances entre la fin d'une course et le début de la suivante, pour un même
+    chauffeur, dans l'ordre chronologique de ses courses ce jour-là."""
+    par_chauffeur: list[list[int]] = [[] for _ in range(nb_vehicules)]
+    for i, v in enumerate(affectation):
+        if v is not None:
+            par_chauffeur[v].append(i)
+
+    total = 0.0
+    for indices in par_chauffeur:
+        indices.sort(key=lambda i: heure_minutes[i])
+        for precedent, courant in zip(indices, indices[1:]):
+            d = _distance_km(dropoff[precedent], pickup[courant])
+            if d is not None:
+                total += d
+    return total
+
+
 def _sequencer_un_jour(
     reservations: list[ReservationSequencage],
     chauffeurs: list[ChauffeurCandidatEntree],
     favoris_par_client: dict[str, Counter],
     types_par_chauffeur: dict[str, set[str]],
     reglages: Settings,
-) -> list[AffectationReponse]:
+) -> tuple[list[AffectationReponse], float, float]:
     n = len(reservations)
     favoris_resolus = [favoris_par_client.get(normaliser(r.nom_client)) for r in reservations]
 
@@ -105,10 +195,14 @@ def _sequencer_un_jour(
     chauffeurs_indices_valides = [j for j in range(len(chauffeurs)) if any(compat[i][j] for i in range(n))]
 
     if not chauffeurs_indices_valides:
-        return [
-            _sans_proposition(r, favoris_resolus[i], "Aucun chauffeur compatible (véhicule demandé) — affectation manuelle requise.")
-            for i, r in enumerate(reservations)
-        ]
+        return (
+            [
+                _sans_proposition(r, favoris_resolus[i], "Aucun chauffeur compatible (véhicule demandé) — affectation manuelle requise.")
+                for i, r in enumerate(reservations)
+            ],
+            0.0,
+            0.0,
+        )
 
     chauffeurs_valides = [chauffeurs[j] for j in chauffeurs_indices_valides]
     nb_vehicules = len(chauffeurs_valides)
@@ -189,14 +283,28 @@ def _sequencer_un_jour(
 
     solution = routing.SolveWithParameters(parametres)
     if solution is None:
-        return [
-            _sans_proposition(r, favoris_resolus[i], "Aucune affectation faisable trouvée pour cette journée — affectation manuelle requise.")
-            for i, r in enumerate(reservations)
-        ]
+        return (
+            [
+                _sans_proposition(r, favoris_resolus[i], "Aucune affectation faisable trouvée pour cette journée — affectation manuelle requise.")
+                for i, r in enumerate(reservations)
+            ],
+            0.0,
+            0.0,
+        )
 
-    return _extraire_affectations(
+    affectations = _extraire_affectations(
         reservations, chauffeurs_valides, favoris_resolus, pickup, dropoff, gestionnaire, routing, solution, n
     )
+    km_optimise = sum(a.distance_km_precedente or 0.0 for a in affectations)
+
+    # Référence de comparaison : un dispatch "à la main" (favori du client si libre, sinon premier
+    # chauffeur compatible libre), sans réflexion sur l'enchaînement géographique de la journée d'un
+    # chauffeur — sert à chiffrer l'apport réel de l'optimisation OR-Tools (voir gain_pourcentage).
+    duree_minutes = [duree_course(i) for i in range(n)]
+    affectation_naive = _affectation_naive(n, heure_minutes, duree_minutes, compat, chauffeurs_indices_valides, favoris_resolus, chauffeurs_valides)
+    km_naif = _distance_totale_km(affectation_naive, nb_vehicules, heure_minutes, pickup, dropoff)
+
+    return affectations, km_optimise, km_naif
 
 
 def _extraire_affectations(

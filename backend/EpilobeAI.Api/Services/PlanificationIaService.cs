@@ -8,8 +8,14 @@ namespace EpilobeAI.Api.Services
 {
     public interface IPlanificationIaService
     {
-        Task<int> AffecterAsync();
+        Task<ResultatAffectationIaDto> AffecterAsync();
     }
+
+    // km_total_optimise / km_total_naif : km de trajets à vide (entre deux courses d'un même
+    // chauffeur) avec l'affectation proposée par l'IA, contre une affectation "à la main" sans
+    // réflexion géographique — voir ai-service/app/sequencement_engine.py. gain_pourcentage en
+    // dérive (0 si aucune réservation traitée).
+    public record ResultatAffectationIaDto(int Nombre, double KmTotalOptimise, double KmTotalNaif, double GainPourcentage);
 
     // Le service IA est injoignable, arrêté ou mal configuré (voir ai-service/).
     public class PlanificationIaIndisponibleException : Exception
@@ -38,7 +44,7 @@ namespace EpilobeAI.Api.Services
             _log = log;
         }
 
-        public async Task<int> AffecterAsync()
+        public async Task<ResultatAffectationIaDto> AffecterAsync()
         {
             // Ne traite que le dernier fichier importé, cohérent avec ce que la page affiche
             // (voir ReservationsController.DernierLotAsync) — un ancien lot resté sur
@@ -48,7 +54,7 @@ namespace EpilobeAI.Api.Services
                 .Where(r => r.statut == "Importee" && r.date_import == dernierLot)
                 .ToListAsync();
 
-            if (reservations.Count == 0) return 0;
+            if (reservations.Count == 0) return new ResultatAffectationIaDto(0, 0, 0, 0);
 
             // L'historique complet par client tient en mémoire (quelques dizaines de milliers
             // de lignes avec chauffeur) : plus simple et pas plus lent que refaire une requête
@@ -108,7 +114,8 @@ namespace EpilobeAI.Api.Services
             }
 
             await _context.SaveChangesAsync();
-            return reponse.Affectations.Count;
+            return new ResultatAffectationIaDto(
+                reponse.Affectations.Count, reponse.KmTotalOptimise, reponse.KmTotalNaif, reponse.GainPourcentage);
         }
 
         private static List<string> ListerAdressesAGeocoder(List<Reservation> reservations, List<ChauffeurDossier> dossiers)
@@ -248,6 +255,7 @@ namespace EpilobeAI.Api.Services
             string RaisonIa,
             double? DistanceKmPrecedente);
 
-        private record SequencementReponseDto(List<AffectationDto> Affectations);
+        private record SequencementReponseDto(
+            List<AffectationDto> Affectations, double KmTotalOptimise, double KmTotalNaif, double GainPourcentage);
     }
 }

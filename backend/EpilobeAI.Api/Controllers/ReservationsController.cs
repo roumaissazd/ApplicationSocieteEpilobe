@@ -132,8 +132,14 @@ namespace EpilobeAI.Api.Controllers
         {
             try
             {
-                var nombre = await _planificationIaService.AffecterAsync();
-                return new { traitees = nombre };
+                var resultat = await _planificationIaService.AffecterAsync();
+                return new
+                {
+                    traitees = resultat.Nombre,
+                    kmTotalOptimise = resultat.KmTotalOptimise,
+                    kmTotalNaif = resultat.KmTotalNaif,
+                    gainPourcentage = resultat.GainPourcentage,
+                };
             }
             catch (PlanificationIaIndisponibleException)
             {

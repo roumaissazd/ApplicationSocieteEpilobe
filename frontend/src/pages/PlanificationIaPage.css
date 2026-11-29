@@ -5,11 +5,39 @@
   animation: fadeInUp 0.35s var(--ease) both;
 }
 
+.ia-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
 .ia-header .ia-title {
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--text);
+}
+
+.ia-etapes-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ia-etapes-bouton:hover {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .ia-subtitle {
@@ -55,6 +83,243 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+}
+
+.ia-card-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ia-info-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ia-info-bouton:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.ia-gain-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease both;
+}
+
+.ia-gain-popup {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 420px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: fadeInUp 0.2s var(--ease) both;
+}
+
+.ia-gain-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.ia-gain-entete h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ia-gain-fermer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ia-gain-fermer:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ia-gain-hero {
+  text-align: center;
+  padding: 1.1rem 1rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--success) 10%, var(--surface-card));
+  border: 1px solid color-mix(in srgb, var(--success) 35%, var(--border));
+}
+
+.ia-gain-hero-valeur {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--success);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-gain-hero-vide {
+  background: var(--surface-app);
+  border-color: var(--border);
+}
+
+.ia-gain-hero-vide .ia-gain-hero-valeur {
+  color: var(--text-faint);
+}
+
+.ia-gain-hero-label {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ia-gain-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.ia-etapes-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease both;
+}
+
+.ia-etapes-popup {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
+  margin: auto;
+  animation: fadeInUp 0.2s var(--ease) both;
+}
+
+.ia-etapes-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.ia-etapes-entete h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ia-etapes-liste {
+  display: flex;
+  flex-direction: column;
+}
+
+.ia-etape {
+  position: relative;
+  display: flex;
+  gap: 0.9rem;
+  padding-bottom: 1.5rem;
+}
+
+.ia-etape:last-child {
+  padding-bottom: 0;
+}
+
+.ia-etape-ligne {
+  position: absolute;
+  left: 19px;
+  top: 40px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+
+.ia-etape-puce {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--etape-couleur) 15%, var(--surface-card));
+  color: var(--etape-couleur);
+  border: 2px solid var(--etape-couleur);
+  z-index: 1;
+}
+
+.ia-etape-texte {
+  padding-top: 0.3rem;
+}
+
+.ia-etape-texte h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ia-etape-texte p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.ia-etape-facultatif {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--etape-couleur) 15%, var(--surface-card));
+  color: var(--etape-couleur);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
 }
 
 .ia-dropzone {

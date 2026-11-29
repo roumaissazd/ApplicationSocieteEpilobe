@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api } from '../api'
 import { usePageSearch } from '../context/SearchContext'
 import Loader from '../components/Loader'
 import Pagination from '../components/Pagination'
-import { IconCheck, IconEdit, IconFile, IconSparkles, IconTrash, IconUpload } from '../components/Icons'
+import {
+  IconCheck,
+  IconEdit,
+  IconFile,
+  IconRoute,
+  IconSparkles,
+  IconTrash,
+  IconUpload,
+} from '../components/Icons'
 import { estFichierCsv, formaterTaille, TAILLE_MAX_CSV } from '../utils/importCsv'
 import { formatNombre } from '../utils/statistiques'
 import './PlanificationIaPage.css'
@@ -14,6 +23,36 @@ const LIBELLES_STATUT = {
   NouveauClient: { texte: 'Nouveau client', badge: 'badge-warning', couleur: 'var(--warning)' },
   Validee: { texte: 'Validée', badge: 'badge-success', couleur: 'var(--success)' },
 }
+
+// Les 4 étapes du circuit de cette page, dans l'ordre où un planificateur les suit réellement —
+// affichées dans le popup "Étapes" pour quelqu'un qui découvre la page.
+const ETAPES = [
+  {
+    titre: 'Importer les réservations',
+    description: 'Glisse le fichier CSV des réservations clients.',
+    couleur: 'var(--info)',
+    icone: IconUpload,
+  },
+  {
+    titre: "Affecter avec l'IA",
+    description: 'Un clic : l\'IA propose un chauffeur pour chaque réservation.',
+    couleur: 'var(--primary)',
+    icone: IconSparkles,
+  },
+  {
+    titre: 'Modifier si besoin',
+    description: 'Change le chauffeur proposé dans le menu déroulant.',
+    couleur: 'var(--warning)',
+    icone: IconEdit,
+    facultatif: true,
+  },
+  {
+    titre: 'Valider',
+    description: 'Confirme pour planifier la course.',
+    couleur: 'var(--success)',
+    icone: IconCheck,
+  },
+]
 
 // `r.statut` (valeur stockée en base) est en PascalCase ("Importee"), mais le JSON de
 // /api/Reservations/stats sérialise ses propriétés en camelCase ("importee") : deux
@@ -131,7 +170,21 @@ function PlanificationIaPage() {
   const [resultatImport, setResultatImport] = useState(null)
   const [enTraitementIa, setEnTraitementIa] = useState(false)
   const [idsEnCours, setIdsEnCours] = useState(() => new Set())
+  const [gainInfo, setGainInfo] = useState(null)
+  const [gainOuvert, setGainOuvert] = useState(false)
+  const [etapesOuvertes, setEtapesOuvertes] = useState(false)
   const champFichier = useRef(null)
+
+  useEffect(() => {
+    if (!gainOuvert && !etapesOuvertes) return
+    const surEchap = (e) => {
+      if (e.key !== 'Escape') return
+      setGainOuvert(false)
+      setEtapesOuvertes(false)
+    }
+    window.addEventListener('keydown', surEchap)
+    return () => window.removeEventListener('keydown', surEchap)
+  }, [gainOuvert, etapesOuvertes])
 
   const modeRecherche = recherche.trim() !== ''
   const dateMin = stats.dateMin ?? ''
@@ -220,7 +273,8 @@ function PlanificationIaPage() {
   async function onAffecterIa() {
     setEnTraitementIa(true)
     try {
-      await api.affecterReservationsAvecIa()
+      const resultat = await api.affecterReservationsAvecIa()
+      setGainInfo(resultat)
       setPage(1)
       await chargerTout()
     } catch (err) {
@@ -285,6 +339,10 @@ function PlanificationIaPage() {
             Tout reste modifiable avant validation.
           </p>
         </div>
+        <button type="button" className="ia-etapes-bouton" onClick={() => setEtapesOuvertes(true)}>
+          <IconRoute width={16} height={16} aria-hidden="true" />
+          Étapes
+        </button>
       </header>
 
       <section className="ia-card">
@@ -347,10 +405,23 @@ function PlanificationIaPage() {
       <section className="ia-card">
         <div className="ia-card-header">
           <h2>2. Affecter un chauffeur</h2>
-          <button type="button" className="btn btn-primary ia-bouton-ia" disabled={!aTraiter || enTraitementIa} onClick={onAffecterIa}>
-            <IconSparkles width={16} height={16} aria-hidden="true" />
-            {enTraitementIa ? 'Analyse en cours…' : `Affecter chauffeur avec IA${aTraiter ? ` (${stats.importee})` : ''}`}
-          </button>
+          <div className="ia-card-header-actions">
+            <button type="button" className="btn btn-primary ia-bouton-ia" disabled={!aTraiter || enTraitementIa} onClick={onAffecterIa}>
+              <IconSparkles width={16} height={16} aria-hidden="true" />
+              {enTraitementIa ? 'Analyse en cours…' : `Affecter chauffeur avec IA${aTraiter ? ` (${stats.importee})` : ''}`}
+            </button>
+            {gainInfo && (
+              <button
+                type="button"
+                className="ia-info-bouton"
+                onClick={() => setGainOuvert(true)}
+                aria-label="Gain apporté par l'optimisation IA"
+                title="Gain apporté par l'IA"
+              >
+                i
+              </button>
+            )}
+          </div>
         </div>
         <div className="ia-card-body">
           {enTraitementIa && (
@@ -569,6 +640,101 @@ function PlanificationIaPage() {
           />
         </div>
       </section>
+
+      {gainOuvert &&
+        gainInfo &&
+        createPortal(
+          <div
+            className="ia-gain-overlay"
+            onMouseDown={(e) => e.target === e.currentTarget && setGainOuvert(false)}
+          >
+            <div className="ia-gain-popup">
+              <div className="ia-gain-entete">
+                <h3>Gain apporté par l'IA</h3>
+                <button type="button" className="ia-gain-fermer" onClick={() => setGainOuvert(false)} aria-label="Fermer">
+                  ✕
+                </button>
+              </div>
+              {gainInfo.kmTotalNaif === 0 ? (
+                <>
+                  <div className="ia-gain-hero ia-gain-hero-vide">
+                    <div className="ia-gain-hero-valeur">—</div>
+                    <div className="ia-gain-hero-label">pas assez de données pour mesurer un gain</div>
+                  </div>
+                  <p className="ia-gain-note">
+                    Il n'y avait pas assez de courses à enchaîner pour un même chauffeur ce jour-là (trop peu de
+                    réservations traitées, ou adresses pas encore localisées). Réessaie avec un lot plus fourni.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="ia-gain-hero">
+                    <div className="ia-gain-hero-valeur">
+                      {gainInfo.gainPourcentage >= 0 ? `-${gainInfo.gainPourcentage}` : `+${-gainInfo.gainPourcentage}`} %
+                    </div>
+                    <div className="ia-gain-hero-label">
+                      {gainInfo.gainPourcentage >= 0 ? 'de trajets à vide en moins' : 'de trajets à vide en plus'}
+                    </div>
+                  </div>
+                  <p className="ia-gain-note">
+                    Un chauffeur roule « à vide » (sans personne à bord) entre la fin d'une course et le début de
+                    la suivante. Sans l'IA, un dispatcher affecte souvent chaque client à son chauffeur habituel
+                    sans regarder l'ordre le plus logique de sa journée — ce qui veut dire plus de kilomètres
+                    roulés pour rien. L'IA choisit aussi cet ordre, pour limiter ces trajets à vide.
+                  </p>
+                  <p className="ia-gain-note">
+                    Résultat : {formatNombre(Math.round(gainInfo.kmTotalOptimise))} km à vide avec l'IA, contre{' '}
+                    {formatNombre(Math.round(gainInfo.kmTotalNaif))} km sans elle.
+                  </p>
+                </>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {etapesOuvertes &&
+        createPortal(
+          <div
+            className="ia-etapes-overlay"
+            onMouseDown={(e) => e.target === e.currentTarget && setEtapesOuvertes(false)}
+          >
+            <div className="ia-etapes-popup">
+              <div className="ia-etapes-entete">
+                <h3>Les étapes de la planification</h3>
+                <button
+                  type="button"
+                  className="ia-gain-fermer"
+                  onClick={() => setEtapesOuvertes(false)}
+                  aria-label="Fermer"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="ia-etapes-liste">
+                {ETAPES.map((etape, i) => {
+                  const Icone = etape.icone
+                  return (
+                    <div className="ia-etape" key={etape.titre} style={{ '--etape-couleur': etape.couleur }}>
+                      {i < ETAPES.length - 1 && <span className="ia-etape-ligne" aria-hidden="true" />}
+                      <div className="ia-etape-puce">
+                        <Icone width={18} height={18} aria-hidden="true" />
+                      </div>
+                      <div className="ia-etape-texte">
+                        <h4>
+                          {i + 1}. {etape.titre}
+                          {etape.facultatif && <span className="ia-etape-facultatif">Facultatif</span>}
+                        </h4>
+                        <p>{etape.description}</p>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

@@ -57,9 +57,9 @@ def test_affecte_chacun_a_son_favori_sans_conflit(reglages):
         ChauffeurCandidatEntree(id_dossier=20, nom="Marc Petit"),
     ]
 
-    resultats = sequencer(reservations, historique, chauffeurs, reglages)
+    resultat = sequencer(reservations, historique, chauffeurs, reglages)
 
-    par_id = {r.id_reservation: r for r in resultats}
+    par_id = {r.id_reservation: r for r in resultat.affectations}
     assert par_id[1].id_dossier_propose == 10
     assert par_id[1].statut == "Proposee"
     assert par_id[2].id_dossier_propose == 20
@@ -76,9 +76,9 @@ def test_type_vehicule_est_une_contrainte_stricte(reglages):
         ChauffeurCandidatEntree(id_dossier=40, nom="Nadia"),
     ]
 
-    resultats = sequencer([reservation], historique, chauffeurs, reglages)
+    resultat = sequencer([reservation], historique, chauffeurs, reglages)
 
-    assert resultats[0].id_dossier_propose == 40
+    assert resultat.affectations[0].id_dossier_propose == 40
 
 
 def test_aucun_chauffeur_compatible_reste_manuel(reglages):
@@ -86,10 +86,11 @@ def test_aucun_chauffeur_compatible_reste_manuel(reglages):
     historique = [CourseHistoriqueEntree(nom_client="X", chauffeur="Sami", type_vehicule="Berline")]
     chauffeurs = [ChauffeurCandidatEntree(id_dossier=30, nom="Sami")]
 
-    resultats = sequencer([reservation], historique, chauffeurs, reglages)
+    resultat = sequencer([reservation], historique, chauffeurs, reglages)
 
-    assert resultats[0].statut == "NouveauClient"
-    assert resultats[0].id_dossier_propose is None
+    assert resultat.affectations[0].statut == "NouveauClient"
+    assert resultat.affectations[0].id_dossier_propose is None
+    assert resultat.gain_pourcentage == 0.0
 
 
 def test_conflit_horaire_oblige_un_autre_chauffeur(reglages):
@@ -109,13 +110,37 @@ def test_conflit_horaire_oblige_un_autre_chauffeur(reglages):
         ChauffeurCandidatEntree(id_dossier=20, nom="Marc Petit"),
     ]
 
-    resultats = sequencer(reservations, historique, chauffeurs, reglages)
+    resultat = sequencer(reservations, historique, chauffeurs, reglages)
 
-    par_id = {r.id_reservation: r for r in resultats}
+    par_id = {r.id_reservation: r for r in resultat.affectations}
     assert par_id[5].statut == "Proposee" and par_id[6].statut == "Proposee"
     chauffeurs_choisis = {par_id[5].id_dossier_propose, par_id[6].id_dossier_propose}
     assert chauffeurs_choisis == {10, 20}
 
 
 def test_sans_reservation_renvoie_liste_vide(reglages):
-    assert sequencer([], [], [], reglages) == []
+    resultat = sequencer([], [], [], reglages)
+    assert resultat.affectations == []
+    assert resultat.gain_pourcentage == 0.0
+
+
+def test_gain_positif_quand_loptimisation_evite_un_grand_detour(reglages):
+    # Même favori (Ali) pour les trois, et Ali est libre pour les trois (horaires espacés) : un
+    # dispatch "à la main" les lui donnerait donc toutes dans l'ordre où elles arrivent, y compris
+    # le grand aller-retour Paris -> Lille -> Paris. L'IA, elle, doit éviter ce détour (ou le confier
+    # à un autre chauffeur compatible), donc un trajet total nettement plus court.
+    reservations = [
+        _reservation(1, "Jean Dupont", "08:00", lat=48.86, lon=2.35),  # Paris
+        _reservation(2, "Jean Dupont", "11:00", lat=50.63, lon=3.06),  # Lille (loin)
+        _reservation(3, "Jean Dupont", "14:00", lat=48.87, lon=2.36),  # Paris (tout proche de #1)
+    ]
+    historique = [CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Ali Ben Salah")] * 3
+    chauffeurs = [
+        ChauffeurCandidatEntree(id_dossier=10, nom="Ali Ben Salah"),
+        ChauffeurCandidatEntree(id_dossier=20, nom="Marc Petit"),
+    ]
+
+    resultat = sequencer(reservations, historique, chauffeurs, reglages)
+
+    assert resultat.km_total_optimise < resultat.km_total_naif
+    assert resultat.gain_pourcentage > 0

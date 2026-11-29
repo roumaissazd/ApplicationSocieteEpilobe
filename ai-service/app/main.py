@@ -163,8 +163,7 @@ def creer_application(settings: Settings | None = None, moteur: FaceEngine | Non
     )
     async def sequencer_affectations(requete: SequencementRequete) -> SequencementReponse:
         """Réservations + historique + chauffeurs candidats → affectation par jour (voir sequencement_engine)."""
-        affectations = sequencer(requete.reservations, requete.historique, requete.chauffeurs, reglages)
-        return SequencementReponse(affectations=affectations)
+        return sequencer(requete.reservations, requete.historique, requete.chauffeurs, reglages)
 
     @app.post(
         "/v1/prevision/demande",

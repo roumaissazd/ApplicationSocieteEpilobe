@@ -108,6 +108,13 @@ class AffectationReponse(Base):
 
 class SequencementReponse(Base):
     affectations: list[AffectationReponse]
+    # Chiffre l'apport de l'optimisation géographique OR-Tools : km total de trajets à vide (entre
+    # deux courses d'un même chauffeur) avec l'affectation optimisée, contre une affectation "à la
+    # main" (favori du client si libre, sinon premier chauffeur compatible libre — sans réflexion sur
+    # l'enchaînement géographique). Voir sequencement_engine._affectation_naive.
+    km_total_optimise: float
+    km_total_naif: float
+    gain_pourcentage: float
 
 
 class PointHistoriqueEntree(Base):
