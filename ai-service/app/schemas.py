@@ -64,6 +64,10 @@ class CourseHistoriqueEntree(Base):
     # Type de véhicule réellement utilisé pour cette course passée (ex: "Berline", "PMR") —
     # sert à déduire les types que chaque chauffeur sait conduire (pas de valeur fixe en base).
     type_vehicule: str | None = None
+    # Heure de départ de cette course passée — sert à distinguer un favori du matin d'un favori du
+    # soir pour un même client (voir planification_engine._creneau), un même client pouvant être
+    # suivi par un chauffeur différent selon le moment de la journée.
+    heure_debut: time | None = None
 
 
 class ChauffeurCandidatEntree(Base):
@@ -115,6 +119,40 @@ class SequencementReponse(Base):
     km_total_optimise: float
     km_total_naif: float
     gain_pourcentage: float
+
+
+class MessageConversation(Base):
+    # "system" | "user" | "assistant" | "tool" (voir assistant_engine.discuter).
+    role: str
+    contenu: str | None = None
+    # Présents uniquement sur un message role="assistant" qui demandait un appel d'outil, ou sur le
+    # message role="tool" qui renvoie son résultat — relient la demande à sa réponse. `arguments` doit
+    # reprendre exactement ce que l'IA avait demandé : Groq rejette (400) un historique où le message
+    # "assistant" ayant déclenché l'appel n'a pas son `tool_calls` d'origine.
+    nom_outil: str | None = None
+    id_appel: str | None = None
+    arguments: dict | None = None
+
+
+class OutilDisponible(Base):
+    nom: str
+    description: str
+    # JSON Schema des paramètres (format attendu par l'API Groq/OpenAI "tools").
+    parametres: dict
+
+
+class AssistantRequete(Base):
+    messages: list[MessageConversation]
+    outils: list[OutilDisponible]
+
+
+class AssistantReponse(Base):
+    # "reponse" (texte final) ou "appel_outil" (le backend .NET doit exécuter une vraie requête).
+    type: str
+    texte: str | None = None
+    nom_outil: str | None = None
+    arguments: dict | None = None
+    id_appel: str | None = None
 
 
 class PointHistoriqueEntree(Base):

@@ -172,6 +172,8 @@ export const api = {
     return request(`/api/Reservations${qs ? `?${qs}` : ''}`)
   },
   getReservationsStats: () => request('/api/Reservations/stats'),
+  getReservationsTrace: (date) => request(`/api/Reservations/trace?date=${date}`),
+  validerReservationsDuJour: (date) => request(`/api/Reservations/valider-jour?date=${date}`, { method: 'POST' }),
   importerReservationsCsv: (fichier) => {
     const formData = new FormData()
     formData.append('fichier', fichier)
@@ -230,4 +232,9 @@ export const api = {
   deleteNote: (id) => request(`/api/Notes/${id}`, { method: 'DELETE' }),
   getNotesCompteur: () => request('/api/Notes/compteur'),
   marquerNotesVues: () => request('/api/Notes/vu', { method: 'POST' }),
+
+  getAssistantConversation: () => request('/api/Assistant/conversation'),
+  discuterAssistant: (message) =>
+    request('/api/Assistant/discuter', { method: 'POST', body: JSON.stringify({ message }) }),
+  effacerAssistantConversation: () => request('/api/Assistant/conversation', { method: 'DELETE' }),
 }

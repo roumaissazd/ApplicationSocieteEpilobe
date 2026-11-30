@@ -24,6 +24,9 @@ def reglages() -> Settings:
         nominatim_delai_secondes=0.0,
         vitesse_moyenne_kmh=30.0,
         marge_defaut_minutes=30,
+        groq_api_key="cle-groq-test",
+        groq_api_url="https://groq.example.invalid/chat/completions",
+        groq_model="modele-test",
     )
 
 
@@ -79,6 +82,97 @@ def test_type_vehicule_est_une_contrainte_stricte(reglages):
     resultat = sequencer([reservation], historique, chauffeurs, reglages)
 
     assert resultat.affectations[0].id_dossier_propose == 40
+
+
+def test_type_vehicule_insensible_a_la_casse_et_aux_accents(reglages):
+    # Bug réel rencontré : "RAMPE" (demandé) vs "Rampe" (historique) — deux écritures différentes
+    # du même type de véhicule ne doivent pas être vues comme incompatibles.
+    reservation = _reservation(7, "Nouveau Client", "10:00", vehicule="RAMPE")
+    historique = [CourseHistoriqueEntree(nom_client="X", chauffeur="Nadia", type_vehicule="Rampe")]
+    chauffeurs = [ChauffeurCandidatEntree(id_dossier=40, nom="Nadia")]
+
+    resultat = sequencer([reservation], historique, chauffeurs, reglages)
+
+    assert resultat.affectations[0].id_dossier_propose == 40
+    assert resultat.affectations[0].statut == "Proposee"
+
+
+def test_client_regulier_fait_exception_au_type_de_vehicule(reglages):
+    # Jean Dupont a toujours été conduit par Nadia (3 courses ensemble), toujours avec un véhicule
+    # noté différemment selon les imports ("Monospace" côté historique). La nouvelle réservation
+    # demande "Van" (un intitulé que Nadia n'a jamais conduit mot pour mot) : l'historique répété
+    # avec ce client précis doit suffire à proposer Nadia quand même.
+    reservation = _reservation(8, "Jean Dupont", "10:00", vehicule="Van")
+    historique = [
+        CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Nadia", type_vehicule="Monospace"),
+        CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Nadia", type_vehicule="Monospace"),
+        CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Nadia", type_vehicule="Monospace"),
+    ]
+    chauffeurs = [ChauffeurCandidatEntree(id_dossier=50, nom="Nadia")]
+
+    resultat = sequencer([reservation], historique, chauffeurs, reglages)
+
+    assert resultat.affectations[0].id_dossier_propose == 50
+    assert resultat.affectations[0].statut == "Proposee"
+
+
+def test_pas_assez_de_courses_ensemble_pas_dexception(reglages):
+    # Une seule course commune (sous le seuil) : pas assez pour faire exception, la contrainte de
+    # véhicule stricte s'applique toujours.
+    reservation = _reservation(9, "Jean Dupont", "10:00", vehicule="Van")
+    historique = [CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Nadia", type_vehicule="Monospace")]
+    chauffeurs = [ChauffeurCandidatEntree(id_dossier=50, nom="Nadia")]
+
+    resultat = sequencer([reservation], historique, chauffeurs, reglages)
+
+    assert resultat.affectations[0].id_dossier_propose is None
+    assert resultat.affectations[0].statut == "NouveauClient"
+
+
+def test_deuxieme_chauffeur_le_plus_frequent_prefere_a_un_inconnu(reglages):
+    # Jean Dupont a été conduit 3 fois par Ali, 1 fois par Marc. Si Ali n'est pas candidat ce
+    # jour-là (absent, déjà complet...), Marc — qui a quand même un peu d'historique avec ce
+    # client — doit rester préféré à un chauffeur qui ne l'a jamais conduit.
+    reservation = _reservation(10, "Jean Dupont", "10:00")
+    historique = [
+        CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Ali Ben Salah"),
+        CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Ali Ben Salah"),
+        CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Ali Ben Salah"),
+        CourseHistoriqueEntree(nom_client="Jean Dupont", chauffeur="Marc Petit"),
+    ]
+    chauffeurs = [
+        ChauffeurCandidatEntree(id_dossier=20, nom="Marc Petit"),
+        ChauffeurCandidatEntree(id_dossier=99, nom="Chauffeur Inconnu"),
+    ]
+
+    resultat = sequencer([reservation], historique, chauffeurs, reglages)
+
+    assert resultat.affectations[0].id_dossier_propose == 20
+
+
+def test_favori_du_matin_distinct_du_favori_du_soir(reglages):
+    # Cas réel rencontré : un même client toujours conduit par Lazhar le matin (aller) et par
+    # Ramdan le soir (retour). Un favori calculé toutes heures confondues verrait un partage 50/50
+    # et ne préférerait ni l'un ni l'autre ; distingué par créneau, chacun doit rester le favori
+    # évident sur SON créneau.
+    historique = [
+        CourseHistoriqueEntree(nom_client="Academie", chauffeur="Lazhar", heure_debut=time(7, 0)),
+        CourseHistoriqueEntree(nom_client="Academie", chauffeur="Lazhar", heure_debut=time(7, 0)),
+        CourseHistoriqueEntree(nom_client="Academie", chauffeur="Lazhar", heure_debut=time(7, 0)),
+        CourseHistoriqueEntree(nom_client="Academie", chauffeur="Ramdan", heure_debut=time(17, 0)),
+        CourseHistoriqueEntree(nom_client="Academie", chauffeur="Ramdan", heure_debut=time(17, 0)),
+        CourseHistoriqueEntree(nom_client="Academie", chauffeur="Ramdan", heure_debut=time(17, 0)),
+    ]
+    chauffeurs = [
+        ChauffeurCandidatEntree(id_dossier=1, nom="Lazhar"),
+        ChauffeurCandidatEntree(id_dossier=2, nom="Ramdan"),
+    ]
+
+    resultat_matin = sequencer([_reservation(11, "Academie", "07:00")], historique, chauffeurs, reglages)
+    assert resultat_matin.affectations[0].id_dossier_propose == 1
+
+    resultat_soir = sequencer([_reservation(12, "Academie", "17:00")], historique, chauffeurs, reglages)
+    assert resultat_soir.affectations[0].id_dossier_propose == 2
 
 
 def test_aucun_chauffeur_compatible_reste_manuel(reglages):

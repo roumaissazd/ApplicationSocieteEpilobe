@@ -85,6 +85,27 @@
   gap: 0.4rem;
 }
 
+.ia-validation-jour {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.ia-validation-jour .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ia-validation-jour-resultat {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
 .ia-card-header-actions {
   display: flex;
   align-items: center;
@@ -528,6 +549,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ia-type-service {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
 .ia-table-scroll {
   overflow-x: auto;
 }
@@ -581,6 +614,39 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ia-cellule-cliquable {
+  display: block;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.ia-cellule-cliquable:hover {
+  background: var(--primary-light);
+}
+
+.ia-cellule-cliquable:hover .ia-cellule-principal {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.ia-cellule-cliquable:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.ia-icone-handicape {
+  margin-left: 0.3rem;
+  color: var(--info);
+  vertical-align: -2px;
+  flex-shrink: 0;
 }
 
 .ia-cellule-secondaire {

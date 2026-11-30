@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { NotesUnreadProvider, useNotesUnread } from '../context/NotesUnreadContext'
 import ProfileMenu from '../components/ProfileMenu'
+import AssistantBubble from '../components/AssistantBubble'
 import {
   IconBarChart,
   IconBuilding,
@@ -223,6 +224,8 @@ function LayoutInner() {
           <Outlet />
         </main>
       </div>
+
+      {canWrite && <AssistantBubble />}
     </div>
   )
 }

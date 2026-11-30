@@ -39,6 +39,13 @@ class Settings:
     vitesse_moyenne_kmh: float
     marge_defaut_minutes: int
 
+    # Assistant IA (chat "Notes internes") : LLM Groq (gratuit, compatible API OpenAI), appelé avec
+    # function calling pour que les réponses passent toujours par une vraie requête .NET (jamais
+    # une donnée inventée). Clé perso de l'utilisateur, créée sur console.groq.com.
+    groq_api_key: str
+    groq_api_url: str
+    groq_model: str
+
     @staticmethod
     def depuis_env() -> "Settings":
         return Settings(
@@ -54,4 +61,7 @@ class Settings:
             nominatim_delai_secondes=_flottant("NOMINATIM_DELAI_SECONDES", 1.0),
             vitesse_moyenne_kmh=_flottant("VITESSE_MOYENNE_KMH", 30.0),
             marge_defaut_minutes=_entier("MARGE_DEFAUT_MINUTES", 30),
+            groq_api_key=os.environ.get("GROQ_API_KEY", ""),
+            groq_api_url=os.environ.get("GROQ_API_URL", "https://api.groq.com/openai/v1/chat/completions"),
+            groq_model=os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
         )

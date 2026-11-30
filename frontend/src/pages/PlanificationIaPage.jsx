@@ -4,6 +4,8 @@ import { api } from '../api'
 import { usePageSearch } from '../context/SearchContext'
 import Loader from '../components/Loader'
 import Pagination from '../components/Pagination'
+import TraceChauffeursPopup from '../components/TraceChauffeursPopup'
+import ReservationDetailPopup from '../components/ReservationDetailPopup'
 import {
   IconCheck,
   IconEdit,
@@ -12,16 +14,28 @@ import {
   IconSparkles,
   IconTrash,
   IconUpload,
+  IconWheelchair,
 } from '../components/Icons'
 import { estFichierCsv, formaterTaille, TAILLE_MAX_CSV } from '../utils/importCsv'
 import { formatNombre } from '../utils/statistiques'
 import './PlanificationIaPage.css'
+
+// "Type de service" Wayplan — purement informatif, aucun impact sur l'affectation IA.
+const TYPES_SERVICE = {
+  S: { texte: 'Service', couleur: '#10b981' },
+  T: { texte: 'Transfert', couleur: '#3b82f6' },
+  M: { texte: 'Mise à disposition', couleur: '#a78bfa' },
+  V: { texte: 'Transport', couleur: '#ec4899' },
+}
 
 const LIBELLES_STATUT = {
   Importee: { texte: 'À traiter', badge: 'badge-secondary', couleur: 'var(--secondary)' },
   Proposee: { texte: 'Proposée par l’IA', badge: 'badge-info', couleur: 'var(--info)' },
   NouveauClient: { texte: 'Nouveau client', badge: 'badge-warning', couleur: 'var(--warning)' },
   Validee: { texte: 'Validée', badge: 'badge-success', couleur: 'var(--success)' },
+  // Annulée côté Wayplan : visible pour la traçabilité, mais jamais envoyée à l'IA (voir
+  // ReservationImportService — ne part jamais avec le statut "Importee").
+  'Annulé': { texte: 'Annulé', badge: 'badge-danger', couleur: 'var(--danger)' },
 }
 
 // Les 4 étapes du circuit de cette page, dans l'ordre où un planificateur les suit réellement —
@@ -57,7 +71,13 @@ const ETAPES = [
 // `r.statut` (valeur stockée en base) est en PascalCase ("Importee"), mais le JSON de
 // /api/Reservations/stats sérialise ses propriétés en camelCase ("importee") : deux
 // casses différentes pour le même concept, selon qu'on lit une valeur ou une clé d'objet.
-const CLES_STATS = { Importee: 'importee', Proposee: 'proposee', NouveauClient: 'nouveauClient', Validee: 'validee' }
+const CLES_STATS = {
+  Importee: 'importee',
+  Proposee: 'proposee',
+  NouveauClient: 'nouveauClient',
+  Validee: 'validee',
+  'Annulé': 'annulee',
+}
 
 function formatDate(iso) {
   if (!iso) return '-'
@@ -161,7 +181,15 @@ function PlanificationIaPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(50)
   const [jour, setJour] = useState('')
-  const [stats, setStats] = useState({ importee: 0, proposee: 0, nouveauClient: 0, validee: 0, dateMin: null, dateMax: null })
+  const [stats, setStats] = useState({
+    importee: 0,
+    proposee: 0,
+    nouveauClient: 0,
+    validee: 0,
+    annulee: 0,
+    dateMin: null,
+    dateMax: null,
+  })
   const [chauffeurs, setChauffeurs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -173,6 +201,10 @@ function PlanificationIaPage() {
   const [gainInfo, setGainInfo] = useState(null)
   const [gainOuvert, setGainOuvert] = useState(false)
   const [etapesOuvertes, setEtapesOuvertes] = useState(false)
+  const [traceOuverte, setTraceOuverte] = useState(false)
+  const [enValidationJour, setEnValidationJour] = useState(false)
+  const [resultatValidationJour, setResultatValidationJour] = useState(null)
+  const [detailReservation, setDetailReservation] = useState(null)
   const champFichier = useRef(null)
 
   useEffect(() => {
@@ -281,6 +313,22 @@ function PlanificationIaPage() {
       setError(err.message)
     } finally {
       setEnTraitementIa(false)
+    }
+  }
+
+  async function onValiderJour() {
+    if (!jour) return
+    setEnValidationJour(true)
+    setResultatValidationJour(null)
+    try {
+      const resultat = await api.validerReservationsDuJour(jour)
+      setResultatValidationJour(resultat)
+      setPage(1)
+      await chargerTout()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setEnValidationJour(false)
     }
   }
 
@@ -410,6 +458,17 @@ function PlanificationIaPage() {
               <IconSparkles width={16} height={16} aria-hidden="true" />
               {enTraitementIa ? 'Analyse en cours…' : `Affecter chauffeur avec IA${aTraiter ? ` (${stats.importee})` : ''}`}
             </button>
+            {jour && (
+              <button
+                type="button"
+                className="btn btn-secondary ia-bouton-trace"
+                onClick={() => setTraceOuverte(true)}
+                title="Voir l'itinéraire de chaque chauffeur ce jour-là"
+              >
+                <IconRoute width={16} height={16} aria-hidden="true" />
+                Voir le tracé
+              </button>
+            )}
             {gainInfo && (
               <button
                 type="button"
@@ -425,7 +484,7 @@ function PlanificationIaPage() {
         </div>
         <div className="ia-card-body">
           {enTraitementIa && (
-            <div className="alert alert-info">
+            <div className="alert alert-danger">
               Géolocalisation des adresses et calcul en cours — peut prendre plusieurs minutes sur un
               gros import (une seule fois : les adresses déjà vues sont mises en cache pour les
               prochaines fois). Ne recharge pas la page ni ne reclique pendant ce temps.
@@ -508,6 +567,7 @@ function PlanificationIaPage() {
                 <thead>
                   <tr>
                     <th>Dossier</th>
+                    <th>Type</th>
                     <th>Statut</th>
                     <th>Date</th>
                     <th>Client et passager</th>
@@ -527,27 +587,72 @@ function PlanificationIaPage() {
                           <span className="ia-dossier">{r.dossier}</span>
                         </td>
                         <td>
+                          {r.typeService && TYPES_SERVICE[r.typeService] && (
+                            <span
+                              className="ia-type-service"
+                              style={{ background: TYPES_SERVICE[r.typeService].couleur }}
+                              title={TYPES_SERVICE[r.typeService].texte}
+                            >
+                              {r.typeService}
+                            </span>
+                          )}
+                        </td>
+                        <td>
                           <span className={`badge ${info.badge}`}>{info.texte}</span>
                         </td>
                         <td>
-                          <div className="ia-cellule-principal">{formatDate(r.dateCourse)}</div>
-                          <div className="ia-cellule-secondaire">{formatHeure(r.heureDebut)}</div>
+                          <button
+                            type="button"
+                            className="ia-cellule-cliquable"
+                            onClick={() => setDetailReservation({ reservation: r, section: 'date' })}
+                            title="Voir la date et l'heure en détail"
+                          >
+                            <div className="ia-cellule-principal">{formatDate(r.dateCourse)}</div>
+                            <div className="ia-cellule-secondaire">{formatHeure(r.heureDebut)}</div>
+                          </button>
                         </td>
                         <td>
-                          <div className="ia-cellule-principal">{r.nomClient}</div>
-                          <div className="ia-cellule-secondaire">{r.passagers}</div>
+                          <button
+                            type="button"
+                            className="ia-cellule-cliquable"
+                            onClick={() => setDetailReservation({ reservation: r, section: 'client' })}
+                            title="Voir le client en détail"
+                          >
+                            <div className="ia-cellule-principal">
+                              {r.nomClient}
+                              {r.typeVehicule?.toLowerCase() === 'rampe' && (
+                                <IconWheelchair
+                                  width={14}
+                                  height={14}
+                                  className="ia-icone-handicape"
+                                  aria-label="Passager à mobilité réduite (véhicule avec rampe)"
+                                />
+                              )}
+                            </div>
+                            <div className="ia-cellule-secondaire">{r.passagers}</div>
+                          </button>
                         </td>
-                        <td className="ia-trajet" title={`${r.priseEnCharge ?? ''} → ${r.destination ?? ''}`}>
-                          {r.priseEnCharge ?? '-'} → {r.destination ?? '-'}
-                          {r.typeVehicule && <div className="ia-type-vehicule">Véhicule : {r.typeVehicule}</div>}
+                        <td className="ia-trajet">
+                          <button
+                            type="button"
+                            className="ia-cellule-cliquable"
+                            onClick={() => setDetailReservation({ reservation: r, section: 'trajet' })}
+                            title="Voir le trajet en détail"
+                          >
+                            {r.priseEnCharge ?? '-'} → {r.destination ?? '-'}
+                            {r.typeVehicule && <div className="ia-type-vehicule">Véhicule : {r.typeVehicule}</div>}
+                          </button>
                         </td>
                         <td>
                           {r.chauffeurPropose ? (
-                            <>
+                            <button
+                              type="button"
+                              className="ia-cellule-cliquable"
+                              onClick={() => setDetailReservation({ reservation: r, section: 'proposition' })}
+                              title="Voir la proposition de l'IA en détail"
+                            >
                               <div className="ia-cellule-principal">{r.chauffeurPropose}</div>
-                              <div className="ia-cellule-secondaire" title={r.raisonIa}>
-                                {r.raisonIa}
-                              </div>
+                              <div className="ia-cellule-secondaire">{r.raisonIa}</div>
                               {r.favorisHistorique && (
                                 <div className="ia-favoris">Favoris : {r.favorisHistorique}</div>
                               )}
@@ -556,11 +661,31 @@ function PlanificationIaPage() {
                                   ≈ {r.distanceKmPrecedente.toFixed(1)} km de la course précédente de ce chauffeur
                                 </div>
                               )}
-                            </>
+                            </button>
                           ) : r.statut === 'Importee' ? (
-                            <span className="ia-cellule-secondaire">Pas encore traité</span>
+                            <button
+                              type="button"
+                              className="ia-cellule-cliquable"
+                              onClick={() => setDetailReservation({ reservation: r, section: 'proposition' })}
+                            >
+                              <span className="ia-cellule-secondaire">Pas encore traité</span>
+                            </button>
+                          ) : r.statut === 'Annulé' ? (
+                            <button
+                              type="button"
+                              className="ia-cellule-cliquable"
+                              onClick={() => setDetailReservation({ reservation: r, section: 'proposition' })}
+                            >
+                              <span className="ia-cellule-secondaire">Annulée — pas de chauffeur nécessaire</span>
+                            </button>
                           ) : (
-                            <span className="ia-pas-historique" title={r.raisonIa}>Aucun historique pour ce client</span>
+                            <button
+                              type="button"
+                              className="ia-cellule-cliquable"
+                              onClick={() => setDetailReservation({ reservation: r, section: 'proposition' })}
+                            >
+                              <span className="ia-pas-historique">{r.raisonIa || 'Aucun historique pour ce client'}</span>
+                            </button>
                           )}
                         </td>
                         <td>
@@ -638,8 +763,40 @@ function PlanificationIaPage() {
             onPageSizeChange={setPageSize}
             total={total}
           />
+
+          {!modeRecherche && jour && (
+            <div className="ia-validation-jour">
+              <button
+                type="button"
+                className="btn btn-success"
+                disabled={enValidationJour}
+                onClick={onValiderJour}
+              >
+                <IconCheck width={16} height={16} aria-hidden="true" />
+                {enValidationJour ? 'Validation en cours…' : 'Valider toutes les réservations de ce jour'}
+              </button>
+              {resultatValidationJour && (
+                <span className="ia-validation-jour-resultat">
+                  {formatNombre(resultatValidationJour.validees)} validée(s)
+                  {resultatValidationJour.sansChauffeur > 0 &&
+                    `, ${formatNombre(resultatValidationJour.sansChauffeur)} sans chauffeur (non validée(s))`}
+                  .
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </section>
+
+      {traceOuverte && jour && <TraceChauffeursPopup jour={jour} onFermer={() => setTraceOuverte(false)} />}
+
+      {detailReservation && (
+        <ReservationDetailPopup
+          reservation={detailReservation.reservation}
+          section={detailReservation.section}
+          onFermer={() => setDetailReservation(null)}
+        />
+      )}
 
       {gainOuvert &&
         gainInfo &&

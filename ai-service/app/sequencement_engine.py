@@ -1,8 +1,8 @@
 """Séquencement OR-Tools : affecte un chauffeur à chaque réservation, en tenant compte du chauffeur
 favori du client (historique), de l'enchaînement géographique des courses d'un même chauffeur dans
 une même journée (temps de trajet estimé entre la fin d'une course et le début de la suivante), et
-du type de véhicule demandé (contrainte stricte — transport adapté, jamais de proposition si le
-véhicule ne correspond pas).
+du type de véhicule demandé (contrainte stricte — transport adapté — sauf exception pour un client
+régulier déjà conduit plusieurs fois par ce chauffeur, voir SEUIL_COURSES_CLIENT_EXCEPTION_VEHICULE).
 
 C'est un problème de recherche opérationnelle (VRPTW — Vehicle Routing Problem with Time Windows),
 pas un modèle entraîné : l'heure de chaque réservation est fixée par le client, seul le chauffeur
@@ -23,7 +23,13 @@ from itertools import groupby
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 
 from .config import Settings
-from .planification_engine import construire_favoris_par_client, construire_types_vehicule_par_chauffeur, normaliser
+from .planification_engine import (
+    construire_favoris_par_client,
+    construire_favoris_par_client_et_creneau,
+    construire_types_vehicule_par_chauffeur,
+    creneau,
+    normaliser,
+)
 from .schemas import (
     AffectationReponse,
     ChauffeurCandidatEntree,
@@ -42,6 +48,11 @@ PENALITE_NON_FAVORI = 180
 PENALITE_ABANDON = 100_000
 TOLERANCE_HORAIRE_MINUTES = 2
 DUREE_COURSE_PAR_DEFAUT_MINUTES = 15
+# Nombre de courses communes (client, chauffeur) à partir duquel on fait exception à la contrainte
+# stricte de type de véhicule — un client régulier déjà conduit plusieurs fois par ce chauffeur,
+# quel que soit l'intitulé exact du véhicule enregistré. Sous ce seuil (une seule course, par
+# exemple), pas d'exception : trop peu pour en tirer une conclusion fiable.
+SEUIL_COURSES_CLIENT_EXCEPTION_VEHICULE = 3
 
 
 def sequencer(
@@ -51,6 +62,7 @@ def sequencer(
     reglages: Settings,
 ) -> SequencementReponse:
     favoris_par_client = construire_favoris_par_client(historique)
+    favoris_par_client_et_creneau = construire_favoris_par_client_et_creneau(historique)
     types_par_chauffeur = construire_types_vehicule_par_chauffeur(historique)
 
     resultats: dict[int, AffectationReponse] = {}
@@ -59,7 +71,7 @@ def sequencer(
     reservations_triees = sorted(reservations, key=lambda r: r.date_course)
     for _, groupe in groupby(reservations_triees, key=lambda r: r.date_course):
         affectations_jour, km_optimise_jour, km_naif_jour = _sequencer_un_jour(
-            list(groupe), chauffeurs, favoris_par_client, types_par_chauffeur, reglages
+            list(groupe), chauffeurs, favoris_par_client, favoris_par_client_et_creneau, types_par_chauffeur, reglages
         )
         for affectation in affectations_jour:
             resultats[affectation.id_reservation] = affectation
@@ -179,19 +191,46 @@ def _sequencer_un_jour(
     reservations: list[ReservationSequencage],
     chauffeurs: list[ChauffeurCandidatEntree],
     favoris_par_client: dict[str, Counter],
+    favoris_par_client_et_creneau: dict[str, dict[str, Counter]],
     types_par_chauffeur: dict[str, set[str]],
     reglages: Settings,
 ) -> tuple[list[AffectationReponse], float, float]:
     n = len(reservations)
     favoris_resolus = [favoris_par_client.get(normaliser(r.nom_client)) for r in reservations]
+    # Favori du même créneau (matin/après-midi) que cette réservation précise — un client suivi par
+    # un chauffeur le matin et un autre le soir ne doit pas être vu comme "50/50" pour une réservation
+    # du matin : on retombe sur le favori toutes heures confondues seulement si ce créneau précis
+    # n'a pas d'historique propre pour ce client.
+    favoris_creneau_resolus = [
+        favoris_par_client_et_creneau.get(normaliser(r.nom_client), {}).get(creneau(r.heure_debut))
+        or favoris_resolus[i]
+        for i, r in enumerate(reservations)
+    ]
 
-    def vehicule_compatible(chauffeur: ChauffeurCandidatEntree, type_demande: str | None) -> bool:
+    def nombre_courses_ensemble(favoris_client: Counter | None, chauffeur: ChauffeurCandidatEntree) -> int:
+        if not favoris_client:
+            return 0
+        nom_normalise = normaliser(chauffeur.nom)
+        return sum(n for nom, n in favoris_client.items() if normaliser(nom) == nom_normalise)
+
+    def vehicule_compatible(
+        chauffeur: ChauffeurCandidatEntree, type_demande: str | None, favoris_client: Counter | None
+    ) -> bool:
         if not type_demande or not type_demande.strip():
             return True
         types_connus = types_par_chauffeur.get(normaliser(chauffeur.nom))
-        return bool(types_connus) and type_demande.strip() in types_connus
+        if types_connus and normaliser(type_demande) in types_connus:
+            return True
+        # Exception : ce chauffeur a déjà fait plusieurs courses pour ce client précis (client
+        # régulier) — on fait confiance à cette relation déjà établie plutôt que de rejeter sur un
+        # intitulé de véhicule qui ne correspond pas mot pour mot à ce qui est enregistré dans
+        # l'historique (ex. "Rampe" côté historique vs "RAMPE" ou un autre libellé côté réservation).
+        return nombre_courses_ensemble(favoris_client, chauffeur) >= SEUIL_COURSES_CLIENT_EXCEPTION_VEHICULE
 
-    compat = [[vehicule_compatible(c, r.type_vehicule_demande) for c in chauffeurs] for r in reservations]
+    compat = [
+        [vehicule_compatible(c, r.type_vehicule_demande, favoris_resolus[i]) for c in chauffeurs]
+        for i, r in enumerate(reservations)
+    ]
     chauffeurs_indices_valides = [j for j in range(len(chauffeurs)) if any(compat[i][j] for i in range(n))]
 
     if not chauffeurs_indices_valides:
@@ -261,18 +300,41 @@ def _sequencer_un_jour(
         routing.SetAllowedVehiclesForIndex(autorises, idx)
 
     # Pénalité "pas le chauffeur favori" : un coût d'arc différent par véhicule (le même critère
-    # temps + une pénalité si la destination de l'arc n'est pas sa réservation favorite).
-    for v in range(nb_vehicules):
-        nom_normalise = normaliser(chauffeurs_valides[v].nom)
+    # temps + une pénalité selon la part des courses de ce client, à ce créneau (matin/après-midi),
+    # que ce chauffeur a faites). Un client suivi par un chauffeur le matin et un autre le soir ne
+    # doit pas pénaliser l'un comme un parfait inconnu sur le créneau de l'autre — seul le partage
+    # réel entre PLUSIEURS chauffeurs compte, pas juste "est-ce LE favori n°1 toutes heures confondues".
+    #
+    # Calculée une seule fois par (réservation, chauffeur) ici, avant de lancer le solveur — pas à
+    # chaque évaluation d'arc. normaliser() (accents/ponctuation) est trop coûteux pour la boucle
+    # chaude du solveur : le recalculer à chaque appel a fait passer une grosse journée (centaines de
+    # réservations x candidats) bien au-delà du budget temps, au point de ne plus rien affecter du
+    # tout (constaté : 115 réservations/240 chauffeurs candidats → 0 affectation en 5 s).
+    penalite_non_favori = [[0] * nb_vehicules for _ in range(n)]
+    noms_chauffeurs_normalises = [normaliser(c.nom) for c in chauffeurs_valides]
+    for i in range(n):
+        favoris = favoris_creneau_resolus[i]
+        if not favoris:
+            for v in range(nb_vehicules):
+                penalite_non_favori[i][v] = PENALITE_NON_FAVORI
+            continue
+        total_client = sum(favoris.values())
+        courses_normalisees: dict[str, int] = {}
+        for nom, nombre in favoris.items():
+            cle = normaliser(nom)
+            courses_normalisees[cle] = courses_normalisees.get(cle, 0) + nombre
+        for v in range(nb_vehicules):
+            courses_ce_chauffeur = courses_normalisees.get(noms_chauffeurs_normalises[v], 0)
+            part = courses_ce_chauffeur / total_client if total_client else 0.0
+            penalite_non_favori[i][v] = round(PENALITE_NON_FAVORI * (1 - part))
 
-        def cout_vehicule(de_index: int, vers_index: int, v=v, nom_normalise=nom_normalise) -> int:
+    for v in range(nb_vehicules):
+        def cout_vehicule(de_index: int, vers_index: int, v=v) -> int:
             base = temps_transit(de_index, vers_index)
             vers = noeud(vers_index)
             if vers >= n:
                 return base
-            favoris = favoris_resolus[vers]
-            est_favori = bool(favoris) and favoris.most_common(1)[0][0] and normaliser(favoris.most_common(1)[0][0]) == nom_normalise
-            return base if est_favori else base + PENALITE_NON_FAVORI
+            return base + penalite_non_favori[vers][v]
 
         callback_vehicule = routing.RegisterTransitCallback(cout_vehicule)
         routing.SetArcCostEvaluatorOfVehicle(callback_vehicule, v)

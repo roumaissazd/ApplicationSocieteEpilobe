@@ -355,6 +355,33 @@ export function IconSparkles(props) {
   )
 }
 
+export function IconWheelchair(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="8" cy="17" r="4" />
+      <circle cx="17" cy="5" r="1.3" />
+      <path d="M8 17l1.5 -9h4.5" />
+      <path d="M9.5 10.5h4l3.5 6.5" />
+      <path d="M10 13h4.5" />
+    </svg>
+  )
+}
+
+export function IconRobot(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="3" r="1" />
+      <path d="M12 4v3" />
+      <rect x="5" y="7" width="14" height="12" rx="3" />
+      <path d="M3 11v3" />
+      <path d="M21 11v3" />
+      <circle cx="9.5" cy="12.5" r="1" />
+      <circle cx="14.5" cy="12.5" r="1" />
+      <path d="M9 16h6" />
+    </svg>
+  )
+}
+
 export function IconSun(props) {
   return (
     <svg {...base} {...props}>

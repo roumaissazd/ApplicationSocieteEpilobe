@@ -22,6 +22,11 @@ namespace EpilobeAI.Api.Models
         public string? prise_en_charge { get; set; }
         public string? destination { get; set; }
 
+        // Nature de la mission (colonne CSV "Type de service") : "S" Service, "T" Transfert,
+        // "M" Mise à disposition, "V" Transport — purement informatif (affichage), aucun impact sur
+        // l'affectation IA.
+        public string? type_service { get; set; }
+
         // Type de véhicule demandé par le client (ex: "PMR"), colonne CSV "Tout type de véhicule" —
         // contrainte stricte côté IA : jamais de proposition automatique si aucun chauffeur connu
         // n'a déjà conduit ce type (voir PlanificationIaService/ai-service sequencement_engine).

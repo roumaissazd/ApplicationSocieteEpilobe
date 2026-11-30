@@ -68,6 +68,15 @@ builder.Services.AddHttpClient<IPrevisionService, PrevisionService>((services, c
     client.Timeout = TimeSpan.FromSeconds(config.GetValue("AiService:TimeoutSeconds", 20));
     client.DefaultRequestHeaders.Add("X-API-Key", config["AiService:ApiKey"] ?? "");
 });
+builder.Services.AddHttpClient<IAssistantIaService, AssistantIaService>((services, client) =>
+{
+    var config = services.GetRequiredService<IConfiguration>();
+    client.BaseAddress = new Uri(config["AiService:BaseUrl"] ?? "http://127.0.0.1:8001");
+    // Un appel à l'assistant peut enchaîner plusieurs aller-retours LLM (voir DiscuterAsync) : plus
+    // de marge que les autres clients IA.
+    client.Timeout = TimeSpan.FromSeconds(config.GetValue("AiService:TimeoutSeconds", 20) * 2);
+    client.DefaultRequestHeaders.Add("X-API-Key", config["AiService:ApiKey"] ?? "");
+});
 builder.Services.AddSingleton<IEmpreinteProtection, EmpreinteProtection>();
 
 var jwtSection = builder.Configuration.GetSection("Jwt");

@@ -11,9 +11,13 @@ import {
   IconCheck,
   IconX,
   IconSparkles,
+  IconMail,
+  IconMapPin,
+  IconPhone,
 } from '../components/Icons'
 import Loader from '../components/Loader'
 import { infosGroupe, regrouperParCategorie, statutsDuGroupe } from '../utils/missionStatut'
+import { PARTENAIRES } from '../data/partenaires'
 import './DashboardPage.css'
 
 // Recharts est lourd : le panneau n'est téléchargé qu'à la première ouverture.
@@ -31,11 +35,33 @@ function formatNombre(valeur) {
   return new Intl.NumberFormat('fr-FR').format(valeur ?? 0)
 }
 
+const NOMS_MOIS_COURTS = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+]
+
+function libelleMoisCourt(periode) {
+  return NOMS_MOIS_COURTS[Number(periode.slice(5, 7)) - 1]
+}
+
+function isoDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function debutSemaine(d) {
+  const lundi = new Date(d)
+  lundi.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return lundi
+}
+
 function DashboardPage() {
   const [chauffeurs, setChauffeurs] = useState([])
   const [clients, setClients] = useState([])
   const [nbPlanifications, setNbPlanifications] = useState(0)
   const [stats, setStats] = useState(null)
+  const [compteAujourdHui, setCompteAujourdHui] = useState(0)
+  const [compteSemaine, setCompteSemaine] = useState(0)
+  const [compteMois, setCompteMois] = useState(0)
+  const [evolutionMensuelle, setEvolutionMensuelle] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   // Panneau de statistiques ouvert : null (fermé), 'general', 'ca' ou la clé d'une catégorie de statuts.
@@ -43,16 +69,57 @@ function DashboardPage() {
   const panneauStatsRef = useRef(null)
 
   useEffect(() => {
-    Promise.all([api.getChauffeurDossiers(), api.getClients(), api.getMissions({ pageSize: 1 }), api.getMissionsStats()])
-      .then(([chauffeursData, clientsData, missionsData, statsData]) => {
-        setChauffeurs(chauffeursData)
-        setClients(clientsData)
-        setNbPlanifications(missionsData.total)
-        setStats(statsData)
-      })
+    const aujourdHui = new Date()
+    const isoAujourdHui = isoDate(aujourdHui)
+    const isoDebutSemaine = isoDate(debutSemaine(aujourdHui))
+    const isoDebutMois = isoDate(new Date(aujourdHui.getFullYear(), aujourdHui.getMonth(), 1))
+    const isoDebutHistorique = isoDate(new Date(aujourdHui.getFullYear(), aujourdHui.getMonth() - 5, 1))
+
+    Promise.all([
+      api.getChauffeurDossiers(),
+      api.getClients(),
+      api.getMissions({ pageSize: 1 }),
+      api.getMissionsStats(),
+      api.getMissions({ dateDebut: isoAujourdHui, dateFin: isoAujourdHui, pageSize: 1 }),
+      api.getMissions({ dateDebut: isoDebutSemaine, dateFin: isoAujourdHui, pageSize: 1 }),
+      api.getMissions({ dateDebut: isoDebutMois, dateFin: isoAujourdHui, pageSize: 1 }),
+      api.getMissionsStatistiques({ dateDebut: isoDebutHistorique, dateFin: isoAujourdHui, granularite: 'mois' }),
+    ])
+      .then(
+        ([
+          chauffeursData,
+          clientsData,
+          missionsData,
+          statsData,
+          aujourdHuiData,
+          semaineData,
+          moisData,
+          statistiquesData,
+        ]) => {
+          setChauffeurs(chauffeursData)
+          setClients(clientsData)
+          setNbPlanifications(missionsData.total)
+          setStats(statsData)
+          setCompteAujourdHui(aujourdHuiData.total)
+          setCompteSemaine(semaineData.total)
+          setCompteMois(moisData.total)
+          setEvolutionMensuelle(statistiquesData.evolution)
+        },
+      )
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
+
+  const maxEvolutionMensuelle = Math.max(1, ...evolutionMensuelle.map((p) => p.missions))
+  const tendanceMensuelle =
+    evolutionMensuelle.length >= 2 && evolutionMensuelle[evolutionMensuelle.length - 2].missions > 0
+      ? Math.round(
+          ((evolutionMensuelle[evolutionMensuelle.length - 1].missions -
+            evolutionMensuelle[evolutionMensuelle.length - 2].missions) /
+            evolutionMensuelle[evolutionMensuelle.length - 2].missions) *
+            100,
+        )
+      : null
 
   const categories = stats ? regrouperParCategorie(stats.parStatut) : null
 
@@ -89,6 +156,51 @@ function DashboardPage() {
         <div>
           <div className="page-title">Tableau de bord</div>
           <div className="page-subtitle">Vue d'ensemble de l'activité EPILOBE</div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">Nombre de missions</h3>
+        </div>
+        <div className="card-body">
+          <div className="dash-missions-compteurs">
+            <div className="dash-missions-compteur">
+              <span className="dash-missions-compteur-label">Aujourd'hui</span>
+              <span className="dash-missions-compteur-valeur">{formatNombre(compteAujourdHui)}</span>
+            </div>
+            <div className="dash-missions-compteur">
+              <span className="dash-missions-compteur-label">Cette semaine</span>
+              <span className="dash-missions-compteur-valeur">{formatNombre(compteSemaine)}</span>
+            </div>
+            <div className="dash-missions-compteur">
+              <span className="dash-missions-compteur-label">Ce mois-ci</span>
+              <span className="dash-missions-compteur-valeur">{formatNombre(compteMois)}</span>
+            </div>
+          </div>
+
+          {evolutionMensuelle.length > 0 && (
+            <>
+              <div className="dash-missions-chart">
+                {evolutionMensuelle.map((pt) => (
+                  <div className="dash-missions-colonne" key={pt.periode}>
+                    <span className="dash-missions-colonne-valeur">{formatNombre(pt.missions)}</span>
+                    <div
+                      className="dash-missions-colonne-barre"
+                      style={{ height: `${Math.max(4, (pt.missions / maxEvolutionMensuelle) * 100)}%` }}
+                    />
+                    <span className="dash-missions-colonne-mois">{libelleMoisCourt(pt.periode)}</span>
+                  </div>
+                ))}
+              </div>
+              {tendanceMensuelle !== null && (
+                <p className="dash-missions-tendance">
+                  Tendance : {tendanceMensuelle >= 0 ? `+${tendanceMensuelle}` : tendanceMensuelle} % par rapport au
+                  mois précédent
+                </p>
+              )}
+            </>
+          )}
         </div>
       </div>
 
@@ -164,6 +276,51 @@ function DashboardPage() {
           </div>
         </>
       )}
+
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">Réseau partenaire</h3>
+        </div>
+        <div className="card-body">
+          {PARTENAIRES.length === 0 ? (
+            <div className="alert alert-info">
+              Aucun partenaire pour l'instant — ajoute-les dans <code>src/data/partenaires.js</code>.
+            </div>
+          ) : (
+            <div className="dash-partenaires-grille">
+              {PARTENAIRES.map((p) => (
+                <div className="dash-partenaire" key={p.nom}>
+                  <div className="dash-partenaire-entete">
+                    <span className="dash-partenaire-nom">{p.nom}</span>
+                    <div className="dash-partenaire-logo">
+                      {p.logoUrl ? <img src={p.logoUrl} alt="" /> : <IconBuilding width={20} height={20} />}
+                    </div>
+                  </div>
+                  {p.contact && <div className="dash-partenaire-contact">{p.contact}</div>}
+                  {p.telephone && (
+                    <div className="dash-partenaire-ligne">
+                      <IconPhone width={14} height={14} aria-hidden="true" />
+                      {p.telephone}
+                    </div>
+                  )}
+                  {p.ville && (
+                    <div className="dash-partenaire-ligne">
+                      <IconMapPin width={14} height={14} aria-hidden="true" />
+                      {p.ville}
+                    </div>
+                  )}
+                  {p.email && (
+                    <a className="btn btn-secondary dash-partenaire-bouton" href={`mailto:${p.email}`}>
+                      <IconMail width={14} height={14} aria-hidden="true" />
+                      Contacter
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </>
   )
 }

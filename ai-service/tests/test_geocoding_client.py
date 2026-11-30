@@ -22,6 +22,9 @@ def reglages() -> Settings:
         nominatim_delai_secondes=0.0,
         vitesse_moyenne_kmh=30.0,
         marge_defaut_minutes=30,
+        groq_api_key="cle-groq-test",
+        groq_api_url="https://groq.example.invalid/chat/completions",
+        groq_model="modele-test",
     )
 
 

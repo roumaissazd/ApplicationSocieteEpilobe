@@ -26,6 +26,7 @@ namespace EpilobeAI.Api.Data
         public DbSet<VisageUtilisateur> VisagesUtilisateurs { get; set; } = null!;
         public DbSet<Reservation> Reservations { get; set; } = null!;
         public DbSet<GeocodeCache> GeocodeCaches { get; set; } = null!;
+        public DbSet<MessageAssistant> MessagesAssistant { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -12,16 +12,20 @@ import logging
 import secrets
 from contextlib import asynccontextmanager
 
+import httpx
 import numpy as np
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 
+from .assistant_engine import discuter
 from .config import Settings
 from .face_engine import DIMENSION_EMPREINTE, ErreurVisage, FaceEngine
 from .geocoding_client import geocoder_adresses
 from .prevision_engine import prevoir
 from .sequencement_engine import sequencer
 from .schemas import (
+    AssistantRequete,
+    AssistantReponse,
     EmpreinteReponse,
     ErreurReponse,
     GeocodageReponse,
@@ -174,6 +178,21 @@ def creer_application(settings: Settings | None = None, moteur: FaceEngine | Non
     async def prevoir_demande(requete: PrevisionRequete) -> PrevisionReponse:
         """Historique quotidien de missions → prévision du volume à venir (voir prevision_engine)."""
         return prevoir(requete.historique, requete.horizon_jours)
+
+    @app.post(
+        "/v1/assistant/discuter",
+        response_model=AssistantReponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(verifier_cle)],
+    )
+    async def discuter_assistant(requete: AssistantRequete) -> AssistantReponse:
+        """Conversation + outils disponibles → texte final ou demande d'appel d'outil (voir
+        assistant_engine). Le LLM (Groq) n'a jamais d'accès direct à la base."""
+        try:
+            return await discuter(requete.messages, requete.outils, reglages)
+        except (httpx.HTTPError, ValueError, KeyError, IndexError) as erreur:
+            journal.error("Assistant IA indisponible : %s", erreur)
+            raise HTTPException(status_code=503, detail="L'assistant IA (Groq) est indisponible.")
 
     return app
 

@@ -904,6 +904,33 @@ namespace EpilobeAI.Api.Migrations
                     b.ToTable("db_indisponibilite", "public");
                 });
 
+            modelBuilder.Entity("EpilobeAI.Api.Models.MessageAssistant", b =>
+                {
+                    b.Property<int>("id_message")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id_message"));
+
+                    b.Property<string>("contenu")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("date_creation")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("id_utilisateur")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("role")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("id_message");
+
+                    b.ToTable("db_message_assistant", "public");
+                });
+
             modelBuilder.Entity("EpilobeAI.Api.Models.Mission", b =>
                 {
                     b.Property<int>("id_mission")
@@ -1373,6 +1400,9 @@ namespace EpilobeAI.Api.Migrations
 
                     b.Property<string>("statut")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("type_service")
                         .HasColumnType("text");
 
                     b.Property<string>("type_vehicule")

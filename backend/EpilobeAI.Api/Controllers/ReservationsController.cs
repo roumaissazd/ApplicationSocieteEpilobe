@@ -103,6 +103,7 @@ namespace EpilobeAI.Api.Controllers
                 parStatut.GetValueOrDefault("Proposee"),
                 parStatut.GetValueOrDefault("NouveauClient"),
                 parStatut.GetValueOrDefault("Validee"),
+                parStatut.GetValueOrDefault("Annulé"),
                 dateMin,
                 dateMax);
         }
@@ -111,6 +112,56 @@ namespace EpilobeAI.Api.Controllers
         // même valeur) : sert à ne montrer/traiter que les réservations de ce fichier-là.
         private Task<DateTime?> DernierLotAsync() =>
             _context.Reservations.MaxAsync(r => (DateTime?)r.date_import);
+
+        // GET /api/Reservations/trace?date=AAAA-MM-JJ : itinéraire réel de chaque chauffeur ce
+        // jour-là (voir TraceChauffeursPopup.jsx — aide le planificateur à juger si l'enchaînement
+        // proposé par l'IA est cohérent). "A un chauffeur" est le seul critère : peu importe le
+        // statut exact (Proposee, Validee...), du moment qu'un nom est renseigné. Pas de carte ni de
+        // coordonnées ici (retiré après retour utilisateur) : uniquement l'ordre chronologique.
+        [HttpGet("trace")]
+        public async Task<ActionResult<List<TraceChauffeurDto>>> GetTrace([FromQuery] DateOnly date)
+        {
+            var dernierLot = await DernierLotAsync();
+            var reservations = await _context.Reservations
+                .Where(r => r.date_import == dernierLot && r.date_course == date && r.chauffeur_final != null && r.chauffeur_final != "")
+                .OrderBy(r => r.heure_debut)
+                .ToListAsync();
+
+            var groupes = reservations
+                .GroupBy(r => r.chauffeur_final!)
+                .Select(g => new TraceChauffeurDto(
+                    g.Key,
+                    g.OrderBy(r => r.heure_debut)
+                        .Select(r => new ArretDto(r.id_reservation, r.nom_client, r.heure_debut, r.prise_en_charge, r.destination))
+                        .ToList()))
+                .OrderBy(t => t.Chauffeur)
+                .ToList();
+
+            return Ok(groupes);
+        }
+
+        // POST /api/Reservations/valider-jour?date=AAAA-MM-JJ : valide en une fois toutes les
+        // réservations de ce jour qui ont déjà un chauffeur (proposé par l'IA ou choisi à la main) —
+        // évite de cliquer "Valider" une par une. Celles sans chauffeur ne sont jamais touchées
+        // (même règle que la validation individuelle, voir MettreAJour) : juste comptées à part pour
+        // que le planificateur sache combien il lui reste à traiter manuellement.
+        [HttpPost("valider-jour")]
+        public async Task<ActionResult<object>> ValiderJour([FromQuery] DateOnly date)
+        {
+            var dernierLot = await DernierLotAsync();
+            var reservations = await _context.Reservations
+                .Where(r => r.date_import == dernierLot && r.date_course == date && r.statut != "Validee" && r.statut != "Annulé")
+                .ToListAsync();
+
+            var avecChauffeur = reservations.Where(r => !string.IsNullOrWhiteSpace(r.chauffeur_final)).ToList();
+            foreach (var reservation in avecChauffeur)
+            {
+                reservation.statut = "Validee";
+            }
+            await _context.SaveChangesAsync();
+
+            return Ok(new { validees = avecChauffeur.Count, sansChauffeur = reservations.Count - avecChauffeur.Count });
+        }
 
         [HttpPost("import")]
         public async Task<ActionResult<ReservationImportResult>> ImporterCsv(IFormFile fichier)
@@ -205,7 +256,8 @@ namespace EpilobeAI.Api.Controllers
             r.chauffeur_final,
             r.id_dossier_final,
             r.type_vehicule,
-            r.distance_km_precedente);
+            r.distance_km_precedente,
+            r.type_service);
     }
 
     public record MajReservationRequest(string? ChauffeurFinal, int? IdDossierFinal, bool Valider);
@@ -213,7 +265,7 @@ namespace EpilobeAI.Api.Controllers
     public record ReservationsPageDto(List<ReservationDto> Items, int Total);
 
     public record ReservationStatsDto(
-        int Importee, int Proposee, int NouveauClient, int Validee, DateOnly? DateMin, DateOnly? DateMax);
+        int Importee, int Proposee, int NouveauClient, int Validee, int Annulee, DateOnly? DateMin, DateOnly? DateMax);
 
     public record ReservationDto(
         int IdReservation,
@@ -233,5 +285,15 @@ namespace EpilobeAI.Api.Controllers
         string? ChauffeurFinal,
         int? IdDossierFinal,
         string? TypeVehicule,
-        double? DistanceKmPrecedente);
+        double? DistanceKmPrecedente,
+        string? TypeService);
+
+    public record TraceChauffeurDto(string Chauffeur, List<ArretDto> Arrets);
+
+    public record ArretDto(
+        int IdReservation,
+        string NomClient,
+        TimeOnly? HeureDebut,
+        string? PriseEnCharge,
+        string? Destination);
 }

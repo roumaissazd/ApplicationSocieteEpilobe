@@ -61,7 +61,7 @@ namespace EpilobeAI.Api.Services
             // groupée par client pour chaque réservation.
             var historique = await _context.Missions
                 .Where(m => m.statut != "Annulé" && m.nom_chauffeur != null)
-                .Select(m => new { m.nom_client, m.prenom_chauffeur, m.nom_chauffeur, m.type_vehicule })
+                .Select(m => new { m.nom_client, m.prenom_chauffeur, m.nom_chauffeur, m.type_vehicule, m.heure_debut })
                 .ToListAsync();
 
             var dossiers = await _context.ChauffeurDossiers.ToListAsync();
@@ -89,7 +89,8 @@ namespace EpilobeAI.Api.Services
             }).ToList();
 
             var historiqueDto = historique
-                .Select(h => new CourseHistoriqueDto(h.nom_client, $"{h.prenom_chauffeur} {h.nom_chauffeur}".Trim(), h.type_vehicule))
+                .Select(h => new CourseHistoriqueDto(
+                    h.nom_client, $"{h.prenom_chauffeur} {h.nom_chauffeur}".Trim(), h.type_vehicule, h.heure_debut))
                 .ToList();
 
             var reponse = await AppelerSequenceurAsync(new SequencementRequeteDto(reservationsDto, historiqueDto, chauffeursCandidats));
@@ -227,7 +228,7 @@ namespace EpilobeAI.Api.Services
 
         private record GeocodageReponseDto(List<ResultatGeocodageDto> Resultats);
 
-        private record CourseHistoriqueDto(string NomClient, string Chauffeur, string? TypeVehicule);
+        private record CourseHistoriqueDto(string NomClient, string Chauffeur, string? TypeVehicule, TimeOnly? HeureDebut);
 
         private record ChauffeurCandidatDto(int IdDossier, string Nom, double? Latitude, double? Longitude);
 

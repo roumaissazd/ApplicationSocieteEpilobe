@@ -86,6 +86,7 @@ namespace EpilobeAI.Api.Services
                 var priseEnCharge = Champ(f, "Prise en charge");
                 var destination = Champ(f, "Destination");
                 var typeVehicule = NullSiVide(Champ(f, "Tout type de véhicule"));
+                var typeService = NullSiVide(Champ(f, "Type de service"));
 
                 // Une réservation dont le jour est déjà passé n'a plus rien à faire dans la file
                 // "à planifier" (on ne planifie pas un chauffeur pour hier) : elle rejoint
@@ -98,6 +99,15 @@ namespace EpilobeAI.Api.Services
                     continue;
                 }
 
+                // Une mission annulée côté Wayplan n'a jamais besoin de chauffeur : elle reste
+                // visible dans le tableau (traçabilité — statut "Annulé"), mais ne doit jamais entrer
+                // dans le lot envoyé à l'IA, sinon elle fausse l'affectation en semblant occuper un
+                // créneau horaire et un type de véhicule pour une course qui n'aura jamais lieu
+                // (constaté sur un import réel : ~31 % des lignes à venir étaient des annulations).
+                // AffecterAsync ne traite que les réservations au statut "Importee" : donner
+                // directement "Annulé" ici suffit à l'exclure de l'IA sans la cacher de la page.
+                var estAnnulee = string.Equals(Champ(f, "Statut mission").Trim(), "Annulé", StringComparison.OrdinalIgnoreCase);
+
                 nouvelles.Add(new Reservation
                 {
                     dossier = dossier,
@@ -108,7 +118,8 @@ namespace EpilobeAI.Api.Services
                     prise_en_charge = NullSiVide(priseEnCharge),
                     destination = NullSiVide(destination),
                     type_vehicule = typeVehicule,
-                    statut = "Importee",
+                    type_service = typeService,
+                    statut = estAnnulee ? "Annulé" : "Importee",
                     date_import = maintenant,
                 });
             }
