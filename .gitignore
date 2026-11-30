@@ -8,8 +8,11 @@ appsettings.Local.json
 backend/EpilobeAI.Api/wwwroot/uploads/
 
 # Dataset d'historique (gros fichiers CSV, >100 Mo — dépasse la limite GitHub,
-# gardés en local uniquement ; la donnée elle-même vit dans PostgreSQL, voir db_mission)
-data/
+# gardés en local uniquement ; la donnée elle-même vit dans PostgreSQL, voir db_mission).
+# Ancré à la racine (/data/) : un simple "data/" matche aussi n'importe quel dossier
+# "data" ailleurs dans l'arbre (ex. frontend/src/data/), ce qui a empêché pendant un
+# moment de versionner frontend/src/data/partenaires.js (fait planter le build CI).
+/data/
 
 # Node / frontend
 node_modules/
