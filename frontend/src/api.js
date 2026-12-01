@@ -1,24 +1,11 @@
-const API_URL = 'https://localhost:7194'
+// VITE_API_URL : fixé au moment du build (image Docker — voir frontend/Dockerfile), car le backend
+// n'y tourne pas forcément sur le même port/schéma qu'en dev local (http, pas de certificat).
+const API_URL = import.meta.env.VITE_API_URL ?? 'https://localhost:7194'
 
-function lireTokenInitial() {
-  try {
-    const raw = localStorage.getItem('epilobeai_auth')
-    return raw ? JSON.parse(raw)?.token ?? null : null
-  } catch {
-    return null
-  }
-}
-
-// Initialisé de façon synchrone (pas dans un useEffect) pour que le token soit déjà
-// attaché aux requêtes dès le tout premier rendu, avant que les pages ne lancent leurs
-// appels API — sinon ces appels partent sans token, reçoivent un 401, et déclenchent
-// une déconnexion automatique juste après une actualisation de page.
-let authToken = lireTokenInitial()
+// Le token JWT voyage en cookie httpOnly (posé par le serveur à la connexion) : ce fichier ne le
+// lit ni ne le stocke jamais lui-même — "credentials: include" suffit pour que le navigateur
+// l'envoie automatiquement à chaque requête vers l'API.
 let onUnauthorized = null
-
-export function setAuthToken(token) {
-  authToken = token
-}
 
 export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler
@@ -37,13 +24,12 @@ async function request(path, options = {}) {
   if (!options.isFormData) {
     headers['Content-Type'] = 'application/json'
   }
-  if (authToken) {
-    headers['Authorization'] = `Bearer ${authToken}`
-  }
 
-  const res = await fetch(`${API_URL}${path}`, { ...options, headers })
+  const res = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: 'include' })
 
-  if (res.status === 401) {
+  // Un 401 signifie « session expirée »… sauf sur les écrans de connexion, où c'est « identifiants refusés » :
+  // le message du serveur doit alors s'afficher tel quel.
+  if (res.status === 401 && !options.sansSessionExpiree) {
     onUnauthorized?.()
     throw new Error('Session expirée, merci de vous reconnecter.')
   }
@@ -57,6 +43,19 @@ async function request(path, options = {}) {
   return res.json()
 }
 
+// Récupère un fichier protégé (ex. photo de visage), pour l'afficher via une URL d'objet : un
+// <img src> direct enverrait bien le cookie, mais ne peut pas réagir à un 401 pour déclencher une
+// déconnexion propre.
+async function requestBlob(path) {
+  const res = await fetch(`${API_URL}${path}`, { credentials: 'include' })
+  if (res.status === 401) {
+    onUnauthorized?.()
+    throw new Error('Session expirée, merci de vous reconnecter.')
+  }
+  if (!res.ok) throw new Error(`Erreur API (${res.status}) sur ${path}`)
+  return res.blob()
+}
+
 export const api = {
   register: (nom, email, motDePasse) =>
     request('/api/Auth/register', { method: 'POST', body: JSON.stringify({ nom, email, motDePasse }) }),
@@ -68,35 +67,38 @@ export const api = {
       body: JSON.stringify({ token, nouveauMotDePasse }),
     }),
   login: (email, motDePasse) =>
-    request('/api/Auth/login', { method: 'POST', body: JSON.stringify({ email, motDePasse }) }),
-
-  getPlanifs: () => request('/api/Planifs'),
-  getPlanif: (id) => request(`/api/Planifs/${id}`),
-  validerPlanif: (planif) =>
-    request(`/api/Planifs/${planif.id_planif}`, {
-      method: 'PUT',
-      body: JSON.stringify({ ...planif, statut: 'validé' }),
+    request('/api/Auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, motDePasse }),
+      sansSessionExpiree: true,
     }),
-  annulerValidationPlanif: (planif) =>
-    request(`/api/Planifs/${planif.id_planif}`, {
-      method: 'PUT',
-      body: JSON.stringify({ ...planif, statut: 'en attente' }),
-    }),
+  // Restaure la session au chargement de la page : le cookie httpOnly n'est pas lisible en JS,
+  // il faut demander au serveur qui il reconnaît (voir AuthContext.jsx).
+  getMonSession: () => request('/api/Auth/me', { sansSessionExpiree: true }),
+  logout: () => request('/api/Auth/logout', { method: 'POST' }),
+  // Connexion par le visage : email + photo capturée (vérification 1:1 par l'IA).
+  loginVisage: (email, photo) => {
+    const formData = new FormData()
+    formData.append('email', email)
+    formData.append('image', photo, photo.name || 'visage.jpg')
+    return request('/api/Auth/login-visage', {
+      method: 'POST',
+      body: formData,
+      isFormData: true,
+      sansSessionExpiree: true,
+    })
+  },
 
-  getPlanifications: (idPlanif) => request(`/api/Planifications?id_planif=${idPlanif}`),
-  affecterChauffeur: (idPlanification, idChauffeur) =>
-    request(`/api/Planifications/${idPlanification}/affecter/${idChauffeur}`, { method: 'POST' }),
-  desaffecterChauffeur: (idPlanification) =>
-    request(`/api/Planifications/${idPlanification}/desaffecter`, { method: 'POST' }),
-
-  getChauffeurs: () => request('/api/Chauffeurs'),
 
   getChauffeurDossiers: (search) =>
     request(`/api/ChauffeurDossiers${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+  creerChauffeurDossier: (dossier) => request('/api/ChauffeurDossiers', { method: 'POST', body: JSON.stringify(dossier) }),
 
   getCourses: (search) => request(`/api/Courses${search ? `?search=${encodeURIComponent(search)}` : ''}`),
 
   getClients: (search) => request(`/api/Clients${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+  updateClient: (id, client) => request(`/api/Clients/${id}`, { method: 'PUT', body: JSON.stringify(client) }),
+  creerClient: (client) => request('/api/Clients', { method: 'POST', body: JSON.stringify(client) }),
 
   getContacts: (search) => request(`/api/Contacts${search ? `?search=${encodeURIComponent(search)}` : ''}`),
 
@@ -108,6 +110,73 @@ export const api = {
     const qs = params.toString()
     return request(`/api/CoursesHistorique${qs ? `?${qs}` : ''}`)
   },
+
+  getMissions: ({ search, dateDebut, dateFin, page, pageSize } = {}) => {
+    const params = new URLSearchParams()
+    if (search) params.set('search', search)
+    if (dateDebut) params.set('dateDebut', dateDebut)
+    if (dateFin) params.set('dateFin', dateFin)
+    if (page) params.set('page', page)
+    if (pageSize) params.set('pageSize', pageSize)
+    const qs = params.toString()
+    return request(`/api/Missions${qs ? `?${qs}` : ''}`)
+  },
+  importerMissionsCsv: (fichier) => {
+    const formData = new FormData()
+    formData.append('fichier', fichier)
+    return request('/api/Missions/import', { method: 'POST', body: formData, isFormData: true })
+  },
+  getMissionsDuJour: (date) => request(`/api/Missions/jour?date=${date}`),
+  getMissionsStats: ({ dateDebut, dateFin } = {}) => {
+    const params = new URLSearchParams()
+    if (dateDebut) params.set('dateDebut', dateDebut)
+    if (dateFin) params.set('dateFin', dateFin)
+    const qs = params.toString()
+    return request(`/api/Missions/stats${qs ? `?${qs}` : ''}`)
+  },
+  getMissionsStatistiques: ({ dateDebut, dateFin, granularite, statuts } = {}) => {
+    const params = new URLSearchParams()
+    if (dateDebut) params.set('dateDebut', dateDebut)
+    if (dateFin) params.set('dateFin', dateFin)
+    if (granularite) params.set('granularite', granularite)
+    for (const statut of statuts ?? []) params.append('statuts', statut)
+    const qs = params.toString()
+    return request(`/api/Missions/statistiques${qs ? `?${qs}` : ''}`)
+  },
+  getPrevisionDemande: ({ horizonJours } = {}) => {
+    const params = new URLSearchParams()
+    if (horizonJours) params.set('horizonJours', horizonJours)
+    const qs = params.toString()
+    return request(`/api/Missions/prevision${qs ? `?${qs}` : ''}`)
+  },
+
+  getReservations: ({ statut, search, dateDebut, dateFin, page, pageSize } = {}) => {
+    const params = new URLSearchParams()
+    if (statut) params.set('statut', statut)
+    if (search) params.set('search', search)
+    if (dateDebut) params.set('dateDebut', dateDebut)
+    if (dateFin) params.set('dateFin', dateFin)
+    if (page) params.set('page', page)
+    if (pageSize) params.set('pageSize', pageSize)
+    const qs = params.toString()
+    return request(`/api/Reservations${qs ? `?${qs}` : ''}`)
+  },
+  getReservationsStats: () => request('/api/Reservations/stats'),
+  getReservationsTrace: (date) => request(`/api/Reservations/trace?date=${date}`),
+  validerReservationsDuJour: (date) => request(`/api/Reservations/valider-jour?date=${date}`, { method: 'POST' }),
+  importerReservationsCsv: (fichier) => {
+    const formData = new FormData()
+    formData.append('fichier', fichier)
+    return request('/api/Reservations/import', { method: 'POST', body: formData, isFormData: true })
+  },
+  affecterReservationsAvecIa: () => request('/api/Reservations/affecter-ia', { method: 'POST' }),
+  creerReservation: (payload) => request('/api/Reservations', { method: 'POST', body: JSON.stringify(payload) }),
+  updateReservation: (id, { chauffeurFinal, idDossierFinal, valider }) =>
+    request(`/api/Reservations/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ chauffeurFinal, idDossierFinal, valider }),
+    }),
+  supprimerReservation: (id) => request(`/api/Reservations/${id}`, { method: 'DELETE' }),
 
   getUsers: () => request('/api/Users'),
   updateUserRole: (id, role) => request(`/api/Users/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) }),
@@ -129,6 +198,19 @@ export const api = {
     return request('/api/Profil/photo', { method: 'POST', body: formData, isFormData: true })
   },
 
+  getVisages: () => request('/api/Profil/visages'),
+  // `etape` (face, gauche, droite, haut, bas) : enregistrement guidé, l'IA vérifie la pose de la tête.
+  ajouterVisage: (photo, consentement, etape) => {
+    const formData = new FormData()
+    formData.append('photo', photo, photo.name || 'visage.jpg')
+    formData.append('consentement', consentement ? 'true' : 'false')
+    if (etape) formData.append('etape', etape)
+    return request('/api/Profil/visages', { method: 'POST', body: formData, isFormData: true })
+  },
+  getVisageImage: (id) => requestBlob(`/api/Profil/visages/${id}/image`),
+  supprimerVisage: (id) => request(`/api/Profil/visages/${id}`, { method: 'DELETE' }),
+  supprimerTousVisages: () => request('/api/Profil/visages', { method: 'DELETE' }),
+
   getNotes: () => request('/api/Notes'),
   createNote: (contenu) => request('/api/Notes', { method: 'POST', body: JSON.stringify({ contenu }) }),
   createNoteAvecFichier: (fichier, contenu) => {
@@ -139,4 +221,11 @@ export const api = {
   },
   updateNote: (id, contenu) => request(`/api/Notes/${id}`, { method: 'PUT', body: JSON.stringify({ contenu }) }),
   deleteNote: (id) => request(`/api/Notes/${id}`, { method: 'DELETE' }),
+  getNotesCompteur: () => request('/api/Notes/compteur'),
+  marquerNotesVues: () => request('/api/Notes/vu', { method: 'POST' }),
+
+  getAssistantConversation: () => request('/api/Assistant/conversation'),
+  discuterAssistant: (message) =>
+    request('/api/Assistant/discuter', { method: 'POST', body: JSON.stringify({ message }) }),
+  effacerAssistantConversation: () => request('/api/Assistant/conversation', { method: 'DELETE' }),
 }

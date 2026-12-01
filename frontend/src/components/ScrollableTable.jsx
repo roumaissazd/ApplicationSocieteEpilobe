@@ -43,7 +43,7 @@ function ScrollableTable({ children }) {
       <div className="scroll-table-container" ref={containerRef}>
         {children}
       </div>
-      <div className="scroll-table-bar" aria-hidden={!scrollable} style={{ visibility: scrollable ? 'visible' : 'hidden' }}>
+      <div className="scroll-table-bar" aria-hidden={!scrollable} style={{ display: scrollable ? undefined : 'none' }}>
         <button type="button" className="scroll-table-arrow" onClick={() => scrollBy(-220)} aria-label="Défiler à gauche">
           ◀
         </button>

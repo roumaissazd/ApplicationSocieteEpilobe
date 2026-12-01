@@ -1,0 +1,486 @@
+/* Styles du panneau repris de StatistiquesMissions.css (dupliqués volontairement : ce composant
+   peut s'afficher sans que StatistiquesMissions.jsx n'ait jamais été monté, donc son CSS n'est pas
+   garanti chargé). */
+.stats-panneau {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem 1.35rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  animation: fadeInUp 0.3s var(--ease) both;
+}
+
+.stats-entete {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-entete h2 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.stats-entete p {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.stats-fermer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.stats-fermer:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.prevision-entete-texte {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.stats-entete-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
+.prevision-info-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.prevision-info-bouton:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.stats-page-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease both;
+}
+
+.stats-modal-carte {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  margin: auto;
+}
+
+.prevision-info-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1100;
+  animation: fadeIn 0.15s ease both;
+}
+
+.prevision-info-popup {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 420px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: fadeInUp 0.2s var(--ease) both;
+}
+
+.prevision-info-precision {
+  text-align: center;
+  padding: 1.1rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface-card));
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+
+.prevision-info-precision-valeur {
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--primary);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.prevision-info-precision-label {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.prevision-info-precision-note {
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.prevision-info-popup-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.prevision-info-popup-entete h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Calendrier de prévision — un seul mois affiché, navigable. Empilé et centré (calendrier, puis
+   détail du jour en dessous) plutôt que côte à côte : plus harmonieux, et évite que le détail
+   s'étire sur toute la largeur du panneau. */
+.prevision-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  margin-top: 0.2rem;
+}
+
+.prevision-calendrier {
+  background: var(--surface-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem;
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.prevision-cal-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.2rem;
+}
+
+.prevision-cal-nav {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-card);
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.prevision-cal-nav:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.prevision-cal-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.prevision-cal-titre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.prevision-cal-mois {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.prevision-cal-annee {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.prevision-cal-aujourdhui {
+  margin-top: 0.3rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-card);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+}
+
+.prevision-cal-aujourdhui:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.prevision-grille-entetes {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.prevision-grille-entetes span {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+.prevision-grille {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.prevision-case {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  padding: 0;
+}
+
+.prevision-case-vide {
+  visibility: hidden;
+}
+
+.prevision-case-hors-plage {
+  color: var(--text-faint);
+}
+
+.prevision-case-active {
+  cursor: pointer;
+  color: var(--text);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.prevision-case-active:hover {
+  transform: translateY(-1px);
+}
+
+.prevision-case-active.historique {
+  background: var(--surface-card);
+  border-color: var(--border-strong);
+}
+
+.prevision-case-active.future {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+.prevision-case-active.selectionne {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.prevision-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.4rem;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  flex-basis: 100%;
+}
+
+.prevision-legende span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.prevision-legende-pastille {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.prevision-legende-pastille.historique {
+  background: var(--surface-card);
+  border: 1px solid var(--border-strong);
+}
+
+.prevision-legende-pastille.future {
+  background: var(--primary-light);
+  border: 1px solid var(--primary);
+}
+
+.prevision-detail {
+  width: 100%;
+  max-width: 340px;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.prevision-detail-chip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-app);
+  align-self: flex-start;
+}
+
+.prevision-detail-chip-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-faint);
+  font-weight: 700;
+}
+
+.prevision-detail-chip-valeur {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.prevision-detail-date {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.prevision-detail-barres {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.2rem;
+}
+
+.prevision-detail-barre-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.prevision-detail-barre-label {
+  flex: 0 0 32px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.prevision-detail-barre-piste {
+  flex: 1;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--surface-app);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.prevision-detail-barre-remplissage {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.25s var(--ease);
+}
+
+.prevision-detail-barre-remplissage.ia {
+  background: var(--primary);
+}
+
+.prevision-detail-barre-remplissage.reel {
+  background: var(--success);
+}
+
+.prevision-detail-barre-valeur {
+  flex: 0 0 30px;
+  text-align: right;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.prevision-detail-sous-texte {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.prevision-detail-vide {
+  color: var(--text-faint);
+  font-size: 0.85rem;
+}

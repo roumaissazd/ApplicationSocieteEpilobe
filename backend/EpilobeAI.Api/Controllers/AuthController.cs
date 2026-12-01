@@ -1,8 +1,11 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using EpilobeAI.Api.Data;
 using EpilobeAI.Api.Models;
 using EpilobeAI.Api.Models.Auth;
 using EpilobeAI.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,15 +17,42 @@ namespace EpilobeAI.Api.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IJwtTokenService _jwtTokenService;
+        private readonly IAuthCookieService _authCookieService;
         private readonly IEmailService _emailService;
         private readonly IConfiguration _configuration;
 
-        public AuthController(AppDbContext context, IJwtTokenService jwtTokenService, IEmailService emailService, IConfiguration configuration)
+        public AuthController(
+            AppDbContext context,
+            IJwtTokenService jwtTokenService,
+            IAuthCookieService authCookieService,
+            IEmailService emailService,
+            IConfiguration configuration)
         {
             _context = context;
             _jwtTokenService = jwtTokenService;
+            _authCookieService = authCookieService;
             _emailService = emailService;
             _configuration = configuration;
+        }
+
+        // GET /api/Auth/me : relit les claims déjà posées par le middleware JWT (lu depuis le cookie,
+        // voir Program.cs) — permet au frontend de restaurer sa session au chargement de la page,
+        // puisqu'il ne peut plus lire le token lui-même (cookie httpOnly).
+        [HttpGet("me")]
+        [Authorize]
+        public ActionResult<AuthResponse> Me()
+        {
+            var nom = User.FindFirstValue(ClaimTypes.Name) ?? "";
+            var email = User.FindFirstValue(JwtRegisteredClaimNames.Email) ?? User.FindFirstValue(ClaimTypes.Email) ?? "";
+            var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+            return Ok(new AuthResponse(nom, email, role));
+        }
+
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            _authCookieService.Effacer(Response);
+            return NoContent();
         }
 
         [HttpPost("register")]
@@ -62,7 +92,8 @@ namespace EpilobeAI.Api.Controllers
             await _context.SaveChangesAsync();
 
             var token = _jwtTokenService.GenerateToken(utilisateur);
-            return Ok(new AuthResponse(token, utilisateur.nom, utilisateur.email, utilisateur.role));
+            _authCookieService.Definir(Response, token);
+            return Ok(new AuthResponse(utilisateur.nom, utilisateur.email, utilisateur.role));
         }
 
         [HttpPost("login")]
@@ -77,7 +108,8 @@ namespace EpilobeAI.Api.Controllers
             }
 
             var token = _jwtTokenService.GenerateToken(utilisateur);
-            return Ok(new AuthResponse(token, utilisateur.nom, utilisateur.email, utilisateur.role));
+            _authCookieService.Definir(Response, token);
+            return Ok(new AuthResponse(utilisateur.nom, utilisateur.email, utilisateur.role));
         }
 
         [HttpPost("mot-de-passe-oublie")]

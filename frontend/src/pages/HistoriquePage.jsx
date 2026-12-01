@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { usePageSearch } from '../context/SearchContext'
 import { usePagination } from '../hooks/usePagination'
@@ -33,7 +33,12 @@ function HistoriquePage() {
       .finally(() => setLoading(false))
   }, [query])
 
-  const { pageData, page, setPage, pageSize, setPageSize, totalPages, total } = usePagination(courses)
+  // Les plus anciennes en premier (ordre croissant par date de course).
+  const coursesTriees = useMemo(
+    () => [...courses].sort((a, b) => (a.date_course > b.date_course ? 1 : a.date_course < b.date_course ? -1 : 0)),
+    [courses],
+  )
+  const { pageData, page, setPage, pageSize, setPageSize, totalPages, total } = usePagination(coursesTriees)
 
   return (
     <>
@@ -66,7 +71,7 @@ function HistoriquePage() {
                       <th>Départ</th>
                       <th>Arrivée</th>
                       <th>Chauffeur</th>
-                      <th>Prix HT</th>
+                      <th className="num">Prix HT</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -80,7 +85,7 @@ function HistoriquePage() {
                         <td>{c.adr_depart}</td>
                         <td>{c.adr_arrivee}</td>
                         <td>{c.prenom_chauff} {c.nom_chauff}</td>
-                        <td>{Number(c.prix_vente_ht ?? 0).toFixed(2)} €</td>
+                        <td className="num">{Number(c.prix_vente_ht ?? 0).toFixed(2)} €</td>
                       </tr>
                     ))}
                   </tbody>

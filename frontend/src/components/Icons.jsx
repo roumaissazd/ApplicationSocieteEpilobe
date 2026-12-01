@@ -135,6 +135,28 @@ export function IconHistory(props) {
   )
 }
 
+export function IconBarChart(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 20V10" />
+      <path d="M12 20V4" />
+      <path d="M20 20v-7" />
+      <path d="M2 20h20" />
+    </svg>
+  )
+}
+
+export function IconCoins(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M18.09 10.37A6 6 0 1 1 10.34 18.09" />
+      <path d="M7 6h1v4" />
+      <path d="M16.71 13.88l.7.71-2.82 2.82" />
+    </svg>
+  )
+}
+
 export function IconEye(props) {
   return (
     <svg {...base} {...props}>
@@ -168,6 +190,42 @@ export function IconLock(props) {
     <svg {...base} {...props}>
       <rect x="4" y="11" width="16" height="9" rx="2" />
       <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  )
+}
+
+export function IconColumns(props) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+      <path d="M15 4v16" />
+    </svg>
+  )
+}
+
+export function IconChevronLeft(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M15 6l-6 6 6 6" />
+    </svg>
+  )
+}
+
+export function IconChevronsLeft(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M11 6l-6 6 6 6" />
+      <path d="M18 6l-6 6 6 6" />
+    </svg>
+  )
+}
+
+export function IconChevronsRight(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M13 6l6 6-6 6" />
+      <path d="M6 6l6 6-6 6" />
     </svg>
   )
 }
@@ -225,6 +283,25 @@ export function IconEdit(props) {
   )
 }
 
+export function IconUpload(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 16V4" />
+      <path d="m7 9 5-5 5 5" />
+      <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+    </svg>
+  )
+}
+
+export function IconFile(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+    </svg>
+  )
+}
+
 export function IconCheck(props) {
   return (
     <svg {...base} {...props}>
@@ -269,12 +346,105 @@ export function IconFileText(props) {
   )
 }
 
+export function IconSparkles(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" />
+      <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+    </svg>
+  )
+}
+
+export function IconWheelchair(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="8" cy="17" r="4" />
+      <circle cx="17" cy="5" r="1.3" />
+      <path d="M8 17l1.5 -9h4.5" />
+      <path d="M9.5 10.5h4l3.5 6.5" />
+      <path d="M10 13h4.5" />
+    </svg>
+  )
+}
+
+export function IconRobot(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="3" r="1" />
+      <path d="M12 4v3" />
+      <rect x="5" y="7" width="14" height="12" rx="3" />
+      <path d="M3 11v3" />
+      <path d="M21 11v3" />
+      <circle cx="9.5" cy="12.5" r="1" />
+      <circle cx="14.5" cy="12.5" r="1" />
+      <path d="M9 16h6" />
+    </svg>
+  )
+}
+
+export function IconSun(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 2.5v2.5M12 19v2.5M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2.5 12H5M19 12h2.5M4.2 19.8L6 18M18 6l1.8-1.8" />
+    </svg>
+  )
+}
+
+export function IconMoon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
+    </svg>
+  )
+}
+
+export function IconSidebar(props) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </svg>
+  )
+}
+
 export function IconDownload(props) {
   return (
     <svg {...base} {...props}>
       <path d="M12 3v12" />
       <path d="M7 10l5 5 5-5" />
       <path d="M4 20h16" />
+    </svg>
+  )
+}
+
+export function IconPlus(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  )
+}
+
+export function IconMaximize(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M15 3h6v6" />
+      <path d="M9 21H3v-6" />
+      <path d="M21 3l-7 7" />
+      <path d="M3 21l7-7" />
+    </svg>
+  )
+}
+
+export function IconMinimize(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 14h6v6" />
+      <path d="M20 10h-6V4" />
+      <path d="M14 10l7-7" />
+      <path d="M10 14l-7 7" />
     </svg>
   )
 }

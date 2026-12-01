@@ -1,0 +1,784 @@
+.ia-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  animation: fadeInUp 0.35s var(--ease) both;
+}
+
+.ia-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ia-header .ia-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.ia-etapes-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ia-etapes-bouton:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.ia-subtitle {
+  margin: 0.3rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  max-width: 640px;
+}
+
+.ia-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.ia-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.9rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.ia-card-header h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ia-card-body {
+  padding: 1.1rem 1.2rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.ia-bouton-ia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ia-validation-jour {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.ia-validation-jour .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ia-validation-jour-resultat {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.ia-card-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ia-info-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ia-info-bouton:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.ia-gain-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease both;
+}
+
+.ia-gain-popup {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 420px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: fadeInUp 0.2s var(--ease) both;
+}
+
+.ia-gain-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.ia-gain-entete h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ia-gain-fermer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ia-gain-fermer:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ia-gain-hero {
+  text-align: center;
+  padding: 1.1rem 1rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--success) 10%, var(--surface-card));
+  border: 1px solid color-mix(in srgb, var(--success) 35%, var(--border));
+}
+
+.ia-gain-hero-valeur {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--success);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-gain-hero-vide {
+  background: var(--surface-app);
+  border-color: var(--border);
+}
+
+.ia-gain-hero-vide .ia-gain-hero-valeur {
+  color: var(--text-faint);
+}
+
+.ia-gain-hero-label {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ia-gain-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.ia-etapes-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease both;
+}
+
+.ia-etapes-popup {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
+  margin: auto;
+  animation: fadeInUp 0.2s var(--ease) both;
+}
+
+.ia-etapes-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.ia-etapes-entete h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ia-etapes-liste {
+  display: flex;
+  flex-direction: column;
+}
+
+.ia-etape {
+  position: relative;
+  display: flex;
+  gap: 0.9rem;
+  padding-bottom: 1.5rem;
+}
+
+.ia-etape:last-child {
+  padding-bottom: 0;
+}
+
+.ia-etape-ligne {
+  position: absolute;
+  left: 19px;
+  top: 40px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+
+.ia-etape-puce {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--etape-couleur) 15%, var(--surface-card));
+  color: var(--etape-couleur);
+  border: 2px solid var(--etape-couleur);
+  z-index: 1;
+}
+
+.ia-etape-texte {
+  padding-top: 0.3rem;
+}
+
+.ia-etape-texte h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ia-etape-texte p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.ia-etape-facultatif {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--etape-couleur) 15%, var(--surface-card));
+  color: var(--etape-couleur);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+}
+
+.ia-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.6rem 1rem;
+  border: 2px dashed var(--border-strong);
+  border-radius: 12px;
+  color: var(--text-muted);
+  background: var(--surface-app);
+  text-align: center;
+}
+
+.ia-fichier-choisi {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-app);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.ia-fichier-nom {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-fichier-taille {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.ia-dropzone-texte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.86rem;
+}
+
+.ia-dropzone-texte strong {
+  color: var(--text);
+}
+
+/* Navigation jour par jour — même recette que .hist-jour (HistoriquePlanificationPage.css). */
+.ia-jour {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--surface-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 0.9rem;
+}
+
+.ia-jour-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.ia-jour-bouton {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface-card);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ia-jour-bouton:hover:not(:disabled) {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.ia-jour-bouton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ia-jour input[type='date'] {
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--surface-card);
+  color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ia-jour input[type='date']:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.ia-jour input[type='date']:disabled {
+  opacity: 0.5;
+}
+
+.ia-jour-lien {
+  margin-left: 0.2rem;
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ia-jour-resume {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.ia-jour-date {
+  font-weight: 700;
+  color: var(--text);
+  text-transform: capitalize;
+}
+
+.ia-jour-compte {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.ia-jour-note {
+  color: var(--text-faint);
+}
+
+/* Cartes KPI — même recette que .hist-kpi (HistoriquePlanificationPage.css). */
+.ia-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.ia-kpi {
+  position: relative;
+  padding: 0.85rem 1.1rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.ia-kpi::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--kpi-couleur);
+}
+
+.ia-kpi-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ia-kpi-valeur {
+  margin-top: 0.2rem;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-dossier {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-type-service {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.ia-table-scroll {
+  overflow-x: auto;
+}
+
+.ia-table {
+  width: 100%;
+  min-width: 880px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.82rem;
+}
+
+.ia-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.6rem 0.6rem;
+  background: var(--surface-app);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ia-table tbody td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.ia-table tbody tr:hover {
+  background: var(--primary-light);
+}
+
+.ia-table tbody tr[data-statut='NouveauClient'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.ia-table tbody tr[data-statut='Validee'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--success);
+}
+
+.ia-cellule-principal {
+  font-weight: 600;
+  color: var(--text);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-cellule-cliquable {
+  display: block;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.ia-cellule-cliquable:hover {
+  background: var(--primary-light);
+}
+
+.ia-cellule-cliquable:hover .ia-cellule-principal {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.ia-cellule-cliquable:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.ia-icone-handicape {
+  margin-left: 0.3rem;
+  color: var(--info);
+  vertical-align: -2px;
+  flex-shrink: 0;
+}
+
+.ia-cellule-secondaire {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-favoris {
+  margin-top: 3px;
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-pas-historique {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--warning);
+}
+
+.ia-trajet {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.ia-type-vehicule {
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.ia-chauffeur-affiche {
+  padding: 0.35rem 0.5rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface-card);
+  color: var(--text);
+  font-size: 0.82rem;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ia-chauffeur-affiche:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.ia-chauffeur-affiche:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ia-select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 0.82rem;
+  background: var(--surface-card);
+  color: var(--text);
+  max-width: 170px;
+}
+
+.ia-select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.ia-bouton-valider {
+  white-space: nowrap;
+}
+
+.ia-valide {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--success);
+  font-weight: 600;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.ia-actions-groupe {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ia-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ia-action-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.ia-action-btn-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.ia-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

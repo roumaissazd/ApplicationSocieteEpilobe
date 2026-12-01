@@ -1,0 +1,30 @@
+.camera-vue {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+}
+
+.camera-vue video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* effet miroir, plus naturel pour se cadrer */
+}
+
+/* Ovale de cadrage : le visage doit le remplir. */
+.camera-vue-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46%;
+  height: 76%;
+  border: 2px dashed rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}

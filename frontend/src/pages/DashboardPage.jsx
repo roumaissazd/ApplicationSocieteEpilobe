@@ -1,66 +1,151 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
-import { usePageSearch } from '../context/SearchContext'
-import { IconBuilding, IconCalendar, IconHistory, IconUsers } from '../components/Icons'
+import {
+  IconBuilding,
+  IconCalendar,
+  IconUsers,
+  IconBarChart,
+  IconCoins,
+  IconHistory,
+  IconRoute,
+  IconCheck,
+  IconX,
+  IconSparkles,
+  IconMail,
+  IconMapPin,
+  IconPhone,
+} from '../components/Icons'
 import Loader from '../components/Loader'
+import { infosGroupe, regrouperParCategorie, statutsDuGroupe } from '../utils/missionStatut'
+import { PARTENAIRES } from '../data/partenaires'
+import './DashboardPage.css'
 
-function formatDate(iso) {
-  if (!iso) return '-'
-  return new Date(iso).toLocaleDateString('fr-FR')
+// Recharts est lourd : le panneau n'est téléchargé qu'à la première ouverture.
+const StatistiquesMissions = lazy(() => import('../components/StatistiquesMissions'))
+const PrevisionDemande = lazy(() => import('../components/PrevisionDemande'))
+const HORIZON_PREVISION_JOURS = 14
+
+function formatMontant(valeur) {
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(
+    valeur ?? 0,
+  )
 }
 
-function formatHeure(minutes) {
-  if (minutes === undefined || minutes === null) return '-'
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  return `${h}h${String(m).padStart(2, '0')}`
+function formatNombre(valeur) {
+  return new Intl.NumberFormat('fr-FR').format(valeur ?? 0)
 }
 
-function todayIso() {
-  const d = new Date()
+const NOMS_MOIS_COURTS = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+]
+
+function libelleMoisCourt(periode) {
+  return NOMS_MOIS_COURTS[Number(periode.slice(5, 7)) - 1]
+}
+
+function isoDate(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+function debutSemaine(d) {
+  const lundi = new Date(d)
+  lundi.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return lundi
+}
+
 function DashboardPage() {
-  const query = usePageSearch('Rechercher un chauffeur, un client...')
   const [chauffeurs, setChauffeurs] = useState([])
   const [clients, setClients] = useState([])
-  const [planifs, setPlanifs] = useState([])
-  const [historiqueCount, setHistoriqueCount] = useState(0)
-  const [planifDuJour, setPlanifDuJour] = useState(null)
-  const [lignesDuJour, setLignesDuJour] = useState([])
+  const [nbPlanifications, setNbPlanifications] = useState(0)
+  const [stats, setStats] = useState(null)
+  const [compteAujourdHui, setCompteAujourdHui] = useState(0)
+  const [compteSemaine, setCompteSemaine] = useState(0)
+  const [compteMois, setCompteMois] = useState(0)
+  const [evolutionMensuelle, setEvolutionMensuelle] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // Panneau de statistiques ouvert : null (fermé), 'general', 'ca' ou la clé d'une catégorie de statuts.
+  const [statsCible, setStatsCible] = useState(null)
+  const panneauStatsRef = useRef(null)
 
   useEffect(() => {
-    Promise.all([api.getChauffeurDossiers(), api.getClients(), api.getPlanifs(), api.getHistorique()])
-      .then(async ([chauffeursData, clientsData, planifsData, historiqueData]) => {
-        setChauffeurs(chauffeursData)
-        setClients(clientsData)
-        setPlanifs(planifsData)
-        setHistoriqueCount(historiqueData.length)
+    const aujourdHui = new Date()
+    const isoAujourdHui = isoDate(aujourdHui)
+    const isoDebutSemaine = isoDate(debutSemaine(aujourdHui))
+    const isoDebutMois = isoDate(new Date(aujourdHui.getFullYear(), aujourdHui.getMonth(), 1))
+    const isoDebutHistorique = isoDate(new Date(aujourdHui.getFullYear(), aujourdHui.getMonth() - 5, 1))
 
-        const today = todayIso()
-        const cible = planifsData.find((p) => p.date_courses === today) || planifsData[0] || null
-        setPlanifDuJour(cible)
-
-        if (cible) {
-          const lignes = await api.getPlanifications(cible.id_planif)
-          setLignesDuJour(lignes)
-        }
-      })
+    Promise.all([
+      api.getChauffeurDossiers(),
+      api.getClients(),
+      api.getMissions({ pageSize: 1 }),
+      api.getMissionsStats(),
+      api.getMissions({ dateDebut: isoAujourdHui, dateFin: isoAujourdHui, pageSize: 1 }),
+      api.getMissions({ dateDebut: isoDebutSemaine, dateFin: isoAujourdHui, pageSize: 1 }),
+      api.getMissions({ dateDebut: isoDebutMois, dateFin: isoAujourdHui, pageSize: 1 }),
+      api.getMissionsStatistiques({ dateDebut: isoDebutHistorique, dateFin: isoAujourdHui, granularite: 'mois' }),
+    ])
+      .then(
+        ([
+          chauffeursData,
+          clientsData,
+          missionsData,
+          statsData,
+          aujourdHuiData,
+          semaineData,
+          moisData,
+          statistiquesData,
+        ]) => {
+          setChauffeurs(chauffeursData)
+          setClients(clientsData)
+          setNbPlanifications(missionsData.total)
+          setStats(statsData)
+          setCompteAujourdHui(aujourdHuiData.total)
+          setCompteSemaine(semaineData.total)
+          setCompteMois(moisData.total)
+          setEvolutionMensuelle(statistiquesData.evolution)
+        },
+      )
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
 
-  const filtreLower = query.trim().toLowerCase()
-  const chauffeursFiltres = filtreLower
-    ? chauffeurs.filter((c) => `${c.prenom} ${c.nom}`.toLowerCase().includes(filtreLower))
-    : chauffeurs
-  const clientsFiltres = filtreLower
-    ? clients.filter((c) => c.nom_client?.toLowerCase().includes(filtreLower))
-    : clients
+  const maxEvolutionMensuelle = Math.max(1, ...evolutionMensuelle.map((p) => p.missions))
+  const tendanceMensuelle =
+    evolutionMensuelle.length >= 2 && evolutionMensuelle[evolutionMensuelle.length - 2].missions > 0
+      ? Math.round(
+          ((evolutionMensuelle[evolutionMensuelle.length - 1].missions -
+            evolutionMensuelle[evolutionMensuelle.length - 2].missions) /
+            evolutionMensuelle[evolutionMensuelle.length - 2].missions) *
+            100,
+        )
+      : null
+
+  const categories = stats ? regrouperParCategorie(stats.parStatut) : null
+
+  // `cible` : panneau de statistiques ouvert par la carte ('general', 'ca', 'prevision' ou une catégorie de statuts).
+  const kpis = categories
+    ? [
+        { cle: 'total', cible: 'general', label: 'Missions', valeur: formatNombre(stats.total), icone: IconBarChart, couleur: 'var(--primary)' },
+        { cle: 'ca', cible: 'ca', label: "Chiffre d'affaires TTC", valeur: formatMontant(stats.caTtc), icone: IconCoins, couleur: 'var(--success)' },
+        { cle: 'en_attente', cible: 'en_attente', label: 'En attente', valeur: formatNombre(categories.en_attente), icone: IconHistory, couleur: 'var(--warning)' },
+        { cle: 'en_cours', cible: 'en_cours', label: 'En cours', valeur: formatNombre(categories.en_cours), icone: IconRoute, couleur: 'var(--info)' },
+        { cle: 'terminee', cible: 'terminee', label: 'Terminées', valeur: formatNombre(categories.terminee), icone: IconCheck, couleur: 'var(--success)' },
+        { cle: 'annulee', cible: 'annulee', label: 'Annulées', valeur: formatNombre(categories.annulee), icone: IconX, couleur: 'var(--danger)' },
+        { cle: 'prevision', cible: 'prevision', label: 'Prévision demande', valeur: `${HORIZON_PREVISION_JOURS} jours`, icone: IconSparkles, couleur: 'var(--purple)' },
+      ]
+    : []
+
+  const categorieStats = useMemo(() => {
+    if (!statsCible || statsCible === 'general' || statsCible === 'ca' || statsCible === 'prevision') return null
+    const infos = infosGroupe(statsCible)
+    return { cle: statsCible, label: infos.label, couleur: infos.couleur, statuts: statutsDuGroupe(statsCible) }
+  }, [statsCible])
+
+  // Le panneau s'ouvre sous les cartes : on le ramène à l'écran à chaque changement de cible.
+  useEffect(() => {
+    if (statsCible) panneauStatsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [statsCible])
 
   if (loading) return <Loader label="Chargement du tableau de bord..." />
   if (error) return <div className="alert alert-danger">{error}</div>
@@ -71,6 +156,51 @@ function DashboardPage() {
         <div>
           <div className="page-title">Tableau de bord</div>
           <div className="page-subtitle">Vue d'ensemble de l'activité EPILOBE</div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">Nombre de missions</h3>
+        </div>
+        <div className="card-body">
+          <div className="dash-missions-compteurs">
+            <div className="dash-missions-compteur">
+              <span className="dash-missions-compteur-label">Aujourd'hui</span>
+              <span className="dash-missions-compteur-valeur">{formatNombre(compteAujourdHui)}</span>
+            </div>
+            <div className="dash-missions-compteur">
+              <span className="dash-missions-compteur-label">Cette semaine</span>
+              <span className="dash-missions-compteur-valeur">{formatNombre(compteSemaine)}</span>
+            </div>
+            <div className="dash-missions-compteur">
+              <span className="dash-missions-compteur-label">Ce mois-ci</span>
+              <span className="dash-missions-compteur-valeur">{formatNombre(compteMois)}</span>
+            </div>
+          </div>
+
+          {evolutionMensuelle.length > 0 && (
+            <>
+              <div className="dash-missions-chart">
+                {evolutionMensuelle.map((pt) => (
+                  <div className="dash-missions-colonne" key={pt.periode}>
+                    <span className="dash-missions-colonne-valeur">{formatNombre(pt.missions)}</span>
+                    <div
+                      className="dash-missions-colonne-barre"
+                      style={{ height: `${Math.max(4, (pt.missions / maxEvolutionMensuelle) * 100)}%` }}
+                    />
+                    <span className="dash-missions-colonne-mois">{libelleMoisCourt(pt.periode)}</span>
+                  </div>
+                ))}
+              </div>
+              {tendanceMensuelle !== null && (
+                <p className="dash-missions-tendance">
+                  Tendance : {tendanceMensuelle >= 0 ? `+${tendanceMensuelle}` : tendanceMensuelle} % par rapport au
+                  mois précédent
+                </p>
+              )}
+            </>
+          )}
         </div>
       </div>
 
@@ -93,111 +223,102 @@ function DashboardPage() {
           <div className="stat-card-icon"><IconCalendar /></div>
           <div>
             <div className="stat-card-label">Planifications</div>
-            <div className="stat-card-value">{planifs.length}</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-card-icon"><IconHistory /></div>
-          <div>
-            <div className="stat-card-label">Courses (historique)</div>
-            <div className="stat-card-value">{historiqueCount}</div>
+            <div className="stat-card-value">{nbPlanifications}</div>
           </div>
         </div>
       </div>
+
+      {stats && (
+        <>
+          <section className="hist-kpis">
+            {kpis.map((k) => {
+              const Icone = k.icone
+              const actif = statsCible === k.cible
+              return (
+                <button
+                  type="button"
+                  className={`hist-kpi hist-kpi-bouton${actif ? ' actif' : ''}`}
+                  key={k.cle}
+                  style={{ '--kpi-couleur': k.couleur }}
+                  aria-pressed={actif}
+                  title={actif ? 'Masquer les statistiques' : `Voir les statistiques : ${k.label}`}
+                  onClick={() => setStatsCible((cible) => (cible === k.cible ? null : k.cible))}
+                >
+                  <div className="hist-kpi-icone">
+                    <Icone width={18} height={18} />
+                  </div>
+                  <div className="hist-kpi-label">{k.label}</div>
+                  <div className="hist-kpi-valeur">{k.valeur}</div>
+                  <span className="hist-kpi-lien">{actif ? 'Masquer' : 'Voir les courbes'} ›</span>
+                </button>
+              )
+            })}
+          </section>
+
+          <div ref={panneauStatsRef} className="hist-stats-zone">
+            {statsCible === 'prevision' && (
+              <Suspense fallback={<Loader label="Chargement du modèle..." />}>
+                <PrevisionDemande horizonJours={HORIZON_PREVISION_JOURS} onFermer={() => setStatsCible(null)} />
+              </Suspense>
+            )}
+            {statsCible && statsCible !== 'prevision' && (
+              <Suspense fallback={<Loader label="Chargement des graphiques..." />}>
+                <StatistiquesMissions
+                  key={statsCible}
+                  dateMin={stats.dateMin}
+                  dateMax={stats.dateMax}
+                  categorie={categorieStats}
+                  vue={statsCible === 'ca' ? 'ca' : 'general'}
+                  onFermer={() => setStatsCible(null)}
+                />
+              </Suspense>
+            )}
+          </div>
+        </>
+      )}
 
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">
-            Planification du jour {planifDuJour ? `— ${formatDate(planifDuJour.date_courses)}` : ''}
-          </h3>
-          {planifDuJour && (
-            <Link to={`/planning/${planifDuJour.id_planif}`} className="btn btn-primary">
-              Gérer cette planification
-            </Link>
-          )}
+          <h3 className="card-title">Réseau partenaire</h3>
         </div>
         <div className="card-body">
-          {!planifDuJour ? (
-            <div className="alert alert-info">Aucune planification disponible pour le moment.</div>
-          ) : lignesDuJour.length === 0 ? (
-            <div className="alert alert-info">Aucune course dans cette planification.</div>
+          {PARTENAIRES.length === 0 ? (
+            <div className="alert alert-info">
+              Aucun partenaire pour l'instant — ajoute-les dans <code>src/data/partenaires.js</code>.
+            </div>
           ) : (
-            <table className="table table-bordered table-striped table-hover">
-              <thead>
-                <tr>
-                  <th>Passager</th>
-                  <th>Début</th>
-                  <th>Fin</th>
-                  <th>Chauffeur</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lignesDuJour.map((l) => (
-                  <tr key={l.id_planification}>
-                    <td>{l.nom_passagers}</td>
-                    <td>{formatHeure(l.heur_deb_course)}</td>
-                    <td>{formatHeure(l.heur_fin_course)}</td>
-                    <td>{l.id_chauff > 0 ? `${l.prenom_chauff} ${l.nom_chauff}` : <span className="text-muted">Non affecté</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="dash-partenaires-grille">
+              {PARTENAIRES.map((p) => (
+                <div className="dash-partenaire" key={p.nom}>
+                  <div className="dash-partenaire-entete">
+                    <span className="dash-partenaire-nom">{p.nom}</span>
+                    <div className="dash-partenaire-logo">
+                      {p.logoUrl ? <img src={p.logoUrl} alt="" /> : <IconBuilding width={20} height={20} />}
+                    </div>
+                  </div>
+                  {p.contact && <div className="dash-partenaire-contact">{p.contact}</div>}
+                  {p.telephone && (
+                    <div className="dash-partenaire-ligne">
+                      <IconPhone width={14} height={14} aria-hidden="true" />
+                      {p.telephone}
+                    </div>
+                  )}
+                  {p.ville && (
+                    <div className="dash-partenaire-ligne">
+                      <IconMapPin width={14} height={14} aria-hidden="true" />
+                      {p.ville}
+                    </div>
+                  )}
+                  {p.email && (
+                    <a className="btn btn-secondary dash-partenaire-bouton" href={`mailto:${p.email}`}>
+                      <IconMail width={14} height={14} aria-hidden="true" />
+                      Contacter
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
-        </div>
-      </div>
-
-      <div className="dashboard-grid">
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">Chauffeurs</h3>
-            <Link to="/chauffeurs" className="btn btn-secondary">Voir tout</Link>
-          </div>
-          <div className="card-body">
-            {chauffeursFiltres.length === 0 ? (
-              <div className="alert alert-info">Aucun chauffeur.</div>
-            ) : (
-              <table className="table table-bordered table-striped">
-                <thead>
-                  <tr><th>Nom</th><th>Ville</th><th>Matricule</th></tr>
-                </thead>
-                <tbody>
-                  {chauffeursFiltres.slice(0, 5).map((c) => (
-                    <tr key={c.id_dossier}>
-                      <td>{c.prenom} {c.nom}</td>
-                      <td>{c.ville}</td>
-                      <td>{c.matricule}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">Clients</h3>
-            <Link to="/clients" className="btn btn-secondary">Voir tout</Link>
-          </div>
-          <div className="card-body">
-            {clientsFiltres.length === 0 ? (
-              <div className="alert alert-info">Aucun client.</div>
-            ) : (
-              <table className="table table-bordered table-striped">
-                <thead>
-                  <tr><th>Client</th><th>Type de compte</th></tr>
-                </thead>
-                <tbody>
-                  {clientsFiltres.slice(0, 5).map((c) => (
-                    <tr key={c.id_client}>
-                      <td>{c.nom_client}</td>
-                      <td>{c.type_compte}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
         </div>
       </div>
     </>

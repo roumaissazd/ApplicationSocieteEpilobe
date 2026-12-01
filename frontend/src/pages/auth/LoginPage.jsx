@@ -1,18 +1,20 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../api'
 import { useAuth } from '../../context/AuthContext'
 import PasswordInput from '../../components/PasswordInput'
+import FaceLogin from '../../components/FaceLogin'
+import { IconCamera } from '../../components/Icons'
 import './AuthLayout.css'
 
 function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [modeVisage, setModeVisage] = useState(false)
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -21,8 +23,7 @@ function LoginPage() {
     try {
       const result = await api.login(email, motDePasse)
       login(result)
-      const from = location.state?.from?.pathname || '/'
-      navigate(from, { replace: true })
+      navigate('/', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -44,6 +45,10 @@ function LoginPage() {
         <div className="auth-title">Connexion</div>
         <div className="auth-subtitle">Accède à ton espace de planification</div>
 
+        {modeVisage ? (
+          <FaceLogin emailInitial={email} onRetour={() => setModeVisage(false)} />
+        ) : (
+          <>
         {error && <div className="alert alert-danger">{error}</div>}
 
         <form onSubmit={onSubmit}>
@@ -75,6 +80,13 @@ function LoginPage() {
             {loading ? 'Connexion...' : 'Se connecter'}
           </button>
         </form>
+
+        <div className="auth-alternative">ou</div>
+        <button type="button" className="btn btn-secondary btn-face" onClick={() => setModeVisage(true)}>
+          <IconCamera width={16} height={16} /> Se connecter avec le visage (Face ID)
+        </button>
+          </>
+        )}
 
         <div className="auth-switch">
           Pas encore de compte ? <Link to="/register">Créer un compte</Link>

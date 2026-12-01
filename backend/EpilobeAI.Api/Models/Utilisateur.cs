@@ -19,5 +19,6 @@ namespace EpilobeAI.Api.Models
         public string? photo_url { get; set; }
         public string? reset_token { get; set; }
         public DateTime? reset_token_expiration { get; set; }
+        public DateTime? notes_dernier_vu { get; set; }
     }
 }

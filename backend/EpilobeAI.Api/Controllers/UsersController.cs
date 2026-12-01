@@ -18,10 +18,12 @@ namespace EpilobeAI.Api.Controllers
         private static readonly string[] RolesValides = { "Admin", "Planificateur", "Visiteur", "EnAttente" };
 
         private readonly AppDbContext _context;
+        private readonly IWebHostEnvironment _environnement;
 
-        public UsersController(AppDbContext context)
+        public UsersController(AppDbContext context, IWebHostEnvironment environnement)
         {
             _context = context;
+            _environnement = environnement;
         }
 
         [HttpGet]
@@ -96,6 +98,9 @@ namespace EpilobeAI.Api.Controllers
 
             _context.Utilisateurs.Remove(utilisateur);
             await _context.SaveChangesAsync();
+
+            // Les lignes db_utilisateur_visage partent en cascade ; on efface aussi les fichiers (biométrie).
+            VisageStockage.SupprimerDossier(_environnement, id);
             return NoContent();
         }
     }

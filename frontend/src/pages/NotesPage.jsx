@@ -1,6 +1,15 @@
+import { useEffect } from 'react'
 import NotesPanel from '../components/NotesPanel'
+import { useNotesUnread } from '../context/NotesUnreadContext'
 
 function NotesPage() {
+  const { marquerVu } = useNotesUnread()
+
+  useEffect(() => {
+    marquerVu()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <>
       <div className="page-header">

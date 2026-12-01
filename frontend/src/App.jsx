@@ -6,13 +6,13 @@ import RegisterPage from './pages/auth/RegisterPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
 import ResetPasswordPage from './pages/auth/ResetPasswordPage'
 import DashboardPage from './pages/DashboardPage'
-import PlanningListPage from './pages/PlanningListPage'
-import PlanningGererPage from './pages/PlanningGererPage'
 import ChauffeursPage from './pages/ChauffeursPage'
 import ClientsPage from './pages/ClientsPage'
 import ContactsPage from './pages/ContactsPage'
 import CoursesPage from './pages/CoursesPage'
 import HistoriquePage from './pages/HistoriquePage'
+import HistoriquePlanificationPage from './pages/HistoriquePlanificationPage'
+import PlanificationIaPage from './pages/PlanificationIaPage'
 import ContactPage from './pages/ContactPage'
 import UsersPage from './pages/UsersPage'
 import EditProfilePage from './pages/EditProfilePage'
@@ -29,18 +29,18 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<Layout />}>
           <Route index element={<DashboardPage />} />
-          <Route path="planning" element={<PlanningListPage />} />
-          <Route path="planning/:id" element={<PlanningGererPage />} />
           <Route path="chauffeurs" element={<ChauffeursPage />} />
           <Route path="clients" element={<ClientsPage />} />
           <Route path="contacts" element={<ContactsPage />} />
           <Route path="courses" element={<CoursesPage />} />
           <Route path="historique" element={<HistoriquePage />} />
+          <Route path="historique-planification" element={<HistoriquePlanificationPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="profil/modifier" element={<EditProfilePage />} />
 
           <Route element={<CanWriteRoute />}>
             <Route path="notes" element={<NotesPage />} />
+            <Route path="planification" element={<PlanificationIaPage />} />
           </Route>
 
           <Route element={<AdminRoute />}>

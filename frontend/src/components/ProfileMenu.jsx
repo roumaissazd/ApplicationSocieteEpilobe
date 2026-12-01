@@ -43,7 +43,7 @@ function ProfileMenu() {
     <div className="profile-menu" ref={menuRef}>
       <button type="button" className="navbar-user" onClick={() => setOpen((v) => !v)}>
         {photo ? <img src={photo} alt="" className="navbar-user-avatar" /> : <IconUser />}
-        {auth?.nom}
+        <span>{auth?.nom}</span>
       </button>
 
       {open && (

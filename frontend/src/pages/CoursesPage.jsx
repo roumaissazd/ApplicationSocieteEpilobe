@@ -65,7 +65,7 @@ function CoursesPage() {
                       <th>Arrivée</th>
                       <th>Chauffeur</th>
                       <th>Statut</th>
-                      <th>Prix HT</th>
+                      <th className="num">Prix HT</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -82,7 +82,7 @@ function CoursesPage() {
                           {c.id_chauff > 0 ? `${c.prenom_chauff} ${c.nom_chauff}` : <span className="text-muted">Non affecté</span>}
                         </td>
                         <td>{c.statut_mission}</td>
-                        <td>{Number(c.prix_vente_ht ?? 0).toFixed(2)} €</td>
+                        <td className="num">{Number(c.prix_vente_ht ?? 0).toFixed(2)} €</td>
                       </tr>
                     ))}
                   </tbody>

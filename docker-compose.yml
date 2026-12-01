@@ -1,0 +1,65 @@
+# Stack de dev locale complète (Docker Desktop) : `docker compose up --build`.
+# Toutes les valeurs ci-dessous sont des valeurs de DEV UNIQUEMENT (jamais pour un vrai déploiement) —
+# surchargez-les via un fichier .env à la racine (voir .env.example) si besoin, notamment GROQ_API_KEY
+# pour que l'assistant IA fonctionne.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: epilobe
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev_only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-dev-ai-service-key}
+      # Vide par défaut : l'assistant IA (chat) ne fonctionnera pas sans une vraie clé gratuite
+      # (https://console.groq.com), à fournir via un .env local — tout le reste de l'app marche sans.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    ports:
+      - "8001:8001"
+
+  backend:
+    build: ./backend/EpilobeAI.Api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=epilobe;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres_dev_only}
+      Jwt__Key: ${JWT_KEY:-docker-compose-dev-only-jwt-signing-key-jamais-pour-prod}
+      # Le conteneur sert en http (pas de certificat) : voir AuthCookieService.cs.
+      Jwt__CookieSecure: "false"
+      AiService__BaseUrl: http://ai-service:8001
+      AiService__ApiKey: ${AI_SERVICE_API_KEY:-dev-ai-service-key}
+      FaceId__EncryptionKey: ${FACE_ENCRYPTION_KEY:-BzgLeWiUTcg196a0A852aiOjz5KoXwyG7cBmYHsaPJ0=}
+      FrontendUrl: http://localhost:5173
+    ports:
+      - "7194:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # URL telle que vue par le navigateur (pas par les conteneurs entre eux) — doit correspondre
+        # au port publié du backend ci-dessus.
+        VITE_API_URL: http://localhost:7194
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  postgres_data:

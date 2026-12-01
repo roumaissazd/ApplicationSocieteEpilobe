@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { setAuthToken, setUnauthorizedHandler } from '../api'
+import { api, setUnauthorizedHandler } from '../api'
 
 const AuthContext = createContext(null)
+// Cache non sensible (nom/email/role seulement, jamais le token — qui n'existe plus côté JS
+// depuis le passage au cookie httpOnly) : sert uniquement à afficher l'UI tout de suite au
+// chargement, sans "flash" de déconnexion, en attendant la confirmation du serveur.
 const STORAGE_KEY = 'epilobeai_auth'
 
-function readStorage() {
+function lireCache() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     return raw ? JSON.parse(raw) : null
@@ -13,17 +16,36 @@ function readStorage() {
   }
 }
 
-export function AuthProvider({ children }) {
-  const [auth, setAuth] = useState(readStorage)
-
-  useEffect(() => {
+function ecrireCache(auth) {
+  try {
     if (auth) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(auth))
     } else {
       localStorage.removeItem(STORAGE_KEY)
     }
-    setAuthToken(auth?.token ?? null)
-  }, [auth])
+  } catch {
+    // localStorage indisponible (navigation privée...) : pas grave, juste un flash possible.
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [auth, setAuthState] = useState(lireCache)
+  const [verificationEnCours, setVerificationEnCours] = useState(true)
+
+  function setAuth(valeur) {
+    setAuthState(valeur)
+    ecrireCache(valeur)
+  }
+
+  // Le serveur reste la seule source de vérité (le cookie httpOnly n'est pas lisible en JS) :
+  // on lui demande qui il reconnaît dès le montage, et on corrige/efface le cache si besoin.
+  useEffect(() => {
+    api
+      .getMonSession()
+      .then(setAuth)
+      .catch(() => setAuth(null))
+      .finally(() => setVerificationEnCours(false))
+  }, [])
 
   useEffect(() => {
     setUnauthorizedHandler(() => setAuth(null))
@@ -33,7 +55,12 @@ export function AuthProvider({ children }) {
     setAuth(authResponse)
   }
 
-  function logout() {
+  async function logout() {
+    try {
+      await api.logout()
+    } catch {
+      // Le cookie expire de toute façon tout seul ; pas bloquant pour la déconnexion côté UI.
+    }
     setAuth(null)
   }
 
@@ -44,7 +71,17 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ auth, token: auth?.token ?? null, login, logout, isAuthenticated: !!auth, role, isPending, isAdmin, canWrite }}
+      value={{
+        auth,
+        login,
+        logout,
+        isAuthenticated: !!auth,
+        verificationEnCours,
+        role,
+        isPending,
+        isAdmin,
+        canWrite,
+      }}
     >
       {children}
     </AuthContext.Provider>

@@ -833,6 +833,29 @@ namespace EpilobeAI.Api.Migrations
                     b.ToTable("db_courses_historique", "public");
                 });
 
+            modelBuilder.Entity("EpilobeAI.Api.Models.GeocodeCache", b =>
+                {
+                    b.Property<string>("adresse_normalisee")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("date_maj")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool>("trouve")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("adresse_normalisee");
+
+                    b.ToTable("db_geocode_cache", "public");
+                });
+
             modelBuilder.Entity("EpilobeAI.Api.Models.Indisponibilite", b =>
                 {
                     b.Property<int>("id_indispo")
@@ -879,6 +902,144 @@ namespace EpilobeAI.Api.Migrations
                     b.HasIndex("id_chauff");
 
                     b.ToTable("db_indisponibilite", "public");
+                });
+
+            modelBuilder.Entity("EpilobeAI.Api.Models.MessageAssistant", b =>
+                {
+                    b.Property<int>("id_message")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id_message"));
+
+                    b.Property<string>("contenu")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("date_creation")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("id_utilisateur")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("role")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("id_message");
+
+                    b.ToTable("db_message_assistant", "public");
+                });
+
+            modelBuilder.Entity("EpilobeAI.Api.Models.Mission", b =>
+                {
+                    b.Property<int>("id_mission")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id_mission"));
+
+                    b.Property<DateOnly>("date_mission")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("debut_service")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("destination")
+                        .HasColumnType("text");
+
+                    b.Property<string>("dossier")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("facture_numero")
+                        .HasColumnType("text");
+
+                    b.Property<TimeOnly?>("fin_service")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly?>("heure_debut")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly?>("heure_fin")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("itineraire")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("km_debut")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("km_fin")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("libelle")
+                        .HasColumnType("text");
+
+                    b.Property<string>("nom_chauffeur")
+                        .HasColumnType("text");
+
+                    b.Property<string>("nom_client")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("note_chauffeur")
+                        .HasColumnType("text");
+
+                    b.Property<string>("numero_mission")
+                        .HasColumnType("text");
+
+                    b.Property<string>("partenaire")
+                        .HasColumnType("text");
+
+                    b.Property<string>("passagers")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("pax")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("prenom_chauffeur")
+                        .HasColumnType("text");
+
+                    b.Property<string>("prise_en_charge")
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("prix_vente_ht")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("prix_vente_ttc")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("reference_client_dossier")
+                        .HasColumnType("text");
+
+                    b.Property<string>("source_id")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("statut")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("type_service")
+                        .HasColumnType("text");
+
+                    b.Property<string>("type_vehicule")
+                        .HasColumnType("text");
+
+                    b.Property<string>("version")
+                        .HasColumnType("text");
+
+                    b.Property<string>("voiture")
+                        .HasColumnType("text");
+
+                    b.HasKey("id_mission");
+
+                    b.HasIndex("source_id")
+                        .IsUnique();
+
+                    b.ToTable("db_mission", "public");
                 });
 
             modelBuilder.Entity("EpilobeAI.Api.Models.Note", b =>
@@ -1178,6 +1339,90 @@ namespace EpilobeAI.Api.Migrations
                     b.ToTable("db_preplanif", "public");
                 });
 
+            modelBuilder.Entity("EpilobeAI.Api.Models.Reservation", b =>
+                {
+                    b.Property<int>("id_reservation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id_reservation"));
+
+                    b.Property<string>("chauffeur_final")
+                        .HasColumnType("text");
+
+                    b.Property<string>("chauffeur_propose")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("date_course")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("date_import")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("destination")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("distance_km_precedente")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("dossier")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("email")
+                        .HasColumnType("text");
+
+                    b.Property<string>("favoris_historique")
+                        .HasColumnType("text");
+
+                    b.Property<TimeOnly?>("heure_debut")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int?>("id_dossier_final")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("id_dossier_propose")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("nom_client")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("nombre_courses_historique")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("passagers")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("prise_en_charge")
+                        .HasColumnType("text");
+
+                    b.Property<string>("raison_ia")
+                        .HasColumnType("text");
+
+                    b.Property<string>("statut")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("telephone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("type_service")
+                        .HasColumnType("text");
+
+                    b.Property<string>("type_vehicule")
+                        .HasColumnType("text");
+
+                    b.HasKey("id_reservation");
+
+                    b.HasIndex("id_dossier_final");
+
+                    b.HasIndex("id_dossier_propose");
+
+                    b.ToTable("db_reservation", "public");
+                });
+
             modelBuilder.Entity("EpilobeAI.Api.Models.Utilisateur", b =>
                 {
                     b.Property<int>("id_utilisateur")
@@ -1204,6 +1449,9 @@ namespace EpilobeAI.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("notes_dernier_vu")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("photo_url")
                         .HasColumnType("text");
 
@@ -1226,6 +1474,53 @@ namespace EpilobeAI.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("db_utilisateur", "public");
+                });
+
+            modelBuilder.Entity("EpilobeAI.Api.Models.VisageUtilisateur", b =>
+                {
+                    b.Property<int>("id_visage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id_visage"));
+
+                    b.Property<string>("content_type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("date_consentement")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("date_creation")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("empreinte")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("fichier")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("id_utilisateur")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("modele_empreinte")
+                        .HasColumnType("text");
+
+                    b.Property<float?>("pitch")
+                        .HasColumnType("real");
+
+                    b.Property<string>("pose")
+                        .HasColumnType("text");
+
+                    b.Property<float?>("yaw")
+                        .HasColumnType("real");
+
+                    b.HasKey("id_visage");
+
+                    b.HasIndex("id_utilisateur");
+
+                    b.ToTable("db_utilisateur_visage", "public");
                 });
 
             modelBuilder.Entity("EpilobeAI.Api.Models.ChauffeurDossier", b =>
@@ -1286,6 +1581,34 @@ namespace EpilobeAI.Api.Migrations
                     b.Navigation("Chauffeur");
 
                     b.Navigation("Lacourse");
+                });
+
+            modelBuilder.Entity("EpilobeAI.Api.Models.Reservation", b =>
+                {
+                    b.HasOne("EpilobeAI.Api.Models.ChauffeurDossier", "ChauffeurFinal")
+                        .WithMany()
+                        .HasForeignKey("id_dossier_final")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EpilobeAI.Api.Models.ChauffeurDossier", "ChauffeurPropose")
+                        .WithMany()
+                        .HasForeignKey("id_dossier_propose")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ChauffeurFinal");
+
+                    b.Navigation("ChauffeurPropose");
+                });
+
+            modelBuilder.Entity("EpilobeAI.Api.Models.VisageUtilisateur", b =>
+                {
+                    b.HasOne("EpilobeAI.Api.Models.Utilisateur", "Utilisateur")
+                        .WithMany()
+                        .HasForeignKey("id_utilisateur")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Utilisateur");
                 });
 
             modelBuilder.Entity("EpilobeAI.Api.Models.Chauffeur", b =>

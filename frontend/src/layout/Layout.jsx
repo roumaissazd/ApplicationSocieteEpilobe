@@ -1,45 +1,145 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useSearch } from '../context/SearchContext'
 import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
+import { NotesUnreadProvider, useNotesUnread } from '../context/NotesUnreadContext'
 import ProfileMenu from '../components/ProfileMenu'
+import AssistantBubble from '../components/AssistantBubble'
 import {
+  IconBarChart,
   IconBuilding,
-  IconCalendar,
   IconGrid,
   IconHistory,
   IconHome,
   IconLogout,
   IconMail,
   IconMessageCircle,
+  IconMoon,
   IconRoute,
   IconSearch,
   IconShield,
+  IconSidebar,
+  IconSparkles,
+  IconSun,
   IconUsers,
 } from '../components/Icons'
 import './Layout.css'
 
-const navItems = [
-  { to: '/', label: 'Tableau de bord', icon: IconGrid, end: true },
-  { to: '/planning', label: 'Planning', icon: IconCalendar },
-  { to: '/courses', label: 'Courses', icon: IconRoute },
-  { to: '/chauffeurs', label: 'Chauffeurs', icon: IconUsers },
-  { to: '/clients', label: 'Clients', icon: IconBuilding },
-  { to: '/contacts', label: 'Contacts', icon: IconMail },
-  { to: '/historique', label: 'Historique', icon: IconHistory },
+const CLE_SIDEBAR = 'epilobe-sidebar-ouverte'
+const REQUETE_MOBILE = '(max-width: 860px)'
+
+const navSectionsBase = [
+  {
+    label: 'Pilotage',
+    items: [
+      { to: '/', label: 'Tableau de bord', icon: IconGrid, end: true },
+      { to: '/historique-planification', label: 'Historique planification', icon: IconBarChart },
+    ],
+  },
+  {
+    label: 'Données',
+    items: [
+      { to: '/courses', label: 'Courses', icon: IconRoute },
+      { to: '/chauffeurs', label: 'Chauffeurs', icon: IconUsers },
+      { to: '/clients', label: 'Clients', icon: IconBuilding },
+      { to: '/contacts', label: 'Contacts', icon: IconMail },
+      { to: '/historique', label: 'Historique des courses', icon: IconHistory },
+    ],
+  },
 ]
 
 function Layout() {
+  return (
+    <NotesUnreadProvider>
+      <LayoutInner />
+    </NotesUnreadProvider>
+  )
+}
+
+function LayoutInner() {
   const { query, setQuery, placeholder } = useSearch()
   const { isAdmin, canWrite, logout } = useAuth()
+  const { theme, basculerTheme } = useTheme()
+  const { nonLus } = useNotesUnread()
   const navigate = useNavigate()
 
-  function onLogout() {
-    logout()
+  const [estMobile, setEstMobile] = useState(() => window.matchMedia(REQUETE_MOBILE).matches)
+  const [sidebarOuverte, setSidebarOuverte] = useState(() => {
+    if (window.matchMedia(REQUETE_MOBILE).matches) return false
+    try {
+      const sauvegarde = localStorage.getItem(CLE_SIDEBAR)
+      return sauvegarde === null ? true : sauvegarde === 'true'
+    } catch {
+      return true
+    }
+  })
+
+  // En dessous du seuil mobile, le menu passe en panneau superposé (replié par défaut) ;
+  // au-dessus, on retrouve la préférence du desktop (repliée ou non) sauvegardée.
+  useEffect(() => {
+    const mql = window.matchMedia(REQUETE_MOBILE)
+    function onChange(e) {
+      setEstMobile(e.matches)
+      if (e.matches) {
+        setSidebarOuverte(false)
+        return
+      }
+      try {
+        const sauvegarde = localStorage.getItem(CLE_SIDEBAR)
+        setSidebarOuverte(sauvegarde === null ? true : sauvegarde === 'true')
+      } catch {
+        setSidebarOuverte(true)
+      }
+    }
+    mql.addEventListener('change', onChange)
+    return () => mql.removeEventListener('change', onChange)
+  }, [])
+
+  function onBasculerSidebar() {
+    setSidebarOuverte((etatActuel) => {
+      const nouvelEtat = !etatActuel
+      if (!estMobile) {
+        try {
+          localStorage.setItem(CLE_SIDEBAR, String(nouvelEtat))
+        } catch {
+          // localStorage indisponible (navigation privée...) : la préférence ne persiste pas, sans bloquer l'UI.
+        }
+      }
+      return nouvelEtat
+    })
+  }
+
+  function onLienCliqueMobile() {
+    if (estMobile) setSidebarOuverte(false)
+  }
+
+  const navSections = [
+    ...navSectionsBase.map((section) =>
+      section.label === 'Pilotage' && canWrite
+        ? { ...section, items: [...section.items, { to: '/planification', label: 'Planification', icon: IconSparkles }] }
+        : section,
+    ),
+    ...(canWrite
+      ? [
+          {
+            label: 'Collaboration',
+            items: [{ to: '/notes', label: 'Notes internes', icon: IconMessageCircle, badge: nonLus }],
+          },
+        ]
+      : []),
+    ...(isAdmin
+      ? [{ label: 'Administration', items: [{ to: '/utilisateurs', label: 'Utilisateurs', icon: IconShield }] }]
+      : []),
+  ]
+
+  async function onLogout() {
+    await logout()
     navigate('/login', { replace: true })
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-sidebar={sidebarOuverte ? 'ouverte' : 'repliee'}>
       <aside className="app-sidebar">
         <div className="sidebar-brand">
           <span className="sidebar-brand-mark">E</span>
@@ -49,30 +149,41 @@ function Layout() {
           </div>
         </div>
         <nav className="sidebar-nav">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}>
-              <Icon className="sidebar-link-icon" />
-              <span>{label}</span>
-            </NavLink>
+          {navSections.map((section) => (
+            <div className="sidebar-section" key={section.label}>
+              <div className="sidebar-section-label">{section.label}</div>
+              {section.items.map(({ to, label, icon: Icon, end, badge }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  onClick={onLienCliqueMobile}
+                  className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}
+                >
+                  <Icon className="sidebar-link-icon" />
+                  <span>{label}</span>
+                  {badge > 0 && <span className="sidebar-link-badge">{badge > 9 ? '9+' : badge}</span>}
+                </NavLink>
+              ))}
+            </div>
           ))}
-          {canWrite && (
-            <NavLink to="/notes" className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}>
-              <IconMessageCircle className="sidebar-link-icon" />
-              <span>Notes internes</span>
-            </NavLink>
-          )}
-          {isAdmin && (
-            <NavLink to="/utilisateurs" className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}>
-              <IconShield className="sidebar-link-icon" />
-              <span>Utilisateurs</span>
-            </NavLink>
-          )}
         </nav>
       </aside>
+
+      {estMobile && sidebarOuverte && <div className="sidebar-backdrop" onClick={() => setSidebarOuverte(false)} />}
 
       <div className="app-main">
         <header className="app-navbar">
           <div className="app-navbar-left">
+            <button
+              type="button"
+              className="sidebar-toggle"
+              onClick={onBasculerSidebar}
+              aria-label={sidebarOuverte ? 'Masquer le menu' : 'Afficher le menu'}
+              aria-pressed={sidebarOuverte}
+            >
+              <IconSidebar width={18} height={18} />
+            </button>
             <Link to="/" className="navbar-action">
               <IconHome />
               <span>Accueil</span>
@@ -93,6 +204,15 @@ function Layout() {
             />
           </div>
           <div className="app-navbar-right">
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={basculerTheme}
+              aria-label={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+              title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
+            >
+              {theme === 'dark' ? <IconSun width={18} height={18} /> : <IconMoon width={18} height={18} />}
+            </button>
             <ProfileMenu />
             <button type="button" className="navbar-action navbar-logout" onClick={onLogout}>
               <IconLogout />
@@ -104,6 +224,8 @@ function Layout() {
           <Outlet />
         </main>
       </div>
+
+      {canWrite && <AssistantBubble />}
     </div>
   )
 }
