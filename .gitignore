@@ -43,6 +43,11 @@ backend/EpilobeAI.Api/App_Data/
 ai-service/.venv/
 ai-service/**/__pycache__/
 ai-service/.pytest_cache/
+ai-service/coverage.xml
+ai-service/.coverage
+
+# Rapports de couverture de tests (generes en CI, jamais versionnes)
+backend/EpilobeAI.Api.Tests/TestResults/
 
 # Variables d'environnement (clés API, secrets) : jamais versionnées, où que ce soit dans le repo —
 # pas seulement ai-service/.env. Ne matche pas .env.example (nom différent), qui reste versionné.
