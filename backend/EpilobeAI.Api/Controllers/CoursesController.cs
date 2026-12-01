@@ -31,9 +31,9 @@ namespace EpilobeAI.Api.Controllers
             {
                 var terme = search.Trim().ToLower();
                 query = query.Where(c =>
-                    c.nom_client.ToLower().Contains(terme) ||
-                    c.nom_passagers.ToLower().Contains(terme) ||
-                    c.nom_chauff.ToLower().Contains(terme));
+                    (c.nom_client ?? "").ToLower().Contains(terme) ||
+                    (c.nom_passagers ?? "").ToLower().Contains(terme) ||
+                    (c.nom_chauff ?? "").ToLower().Contains(terme));
             }
 
             return await query.OrderByDescending(c => c.date_course).ThenBy(c => c.heur_deb_course).ToListAsync();
