@@ -1,4 +1,6 @@
-const API_URL = 'https://localhost:7194'
+// VITE_API_URL : fixé au moment du build (image Docker — voir frontend/Dockerfile), car le backend
+// n'y tourne pas forcément sur le même port/schéma qu'en dev local (http, pas de certificat).
+const API_URL = import.meta.env.VITE_API_URL ?? 'https://localhost:7194'
 
 // Le token JWT voyage en cookie httpOnly (posé par le serveur à la connexion) : ce fichier ne le
 // lit ni ne le stocke jamais lui-même — "credentials: include" suffit pour que le navigateur

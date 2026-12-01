@@ -24,16 +24,19 @@ namespace EpilobeAI.Api.Services
         public void Definir(HttpResponse response, string token)
         {
             var heuresExpiration = double.Parse(_configuration["Jwt:ExpireHours"] ?? "8");
+            // Secure=true (défaut) : backend en https (localhost:7194), frontend en http (localhost:5173)
+            // — un schéma différent rend la requête "cross-site" pour les cookies (schemeful same-site),
+            // donc SameSite=None (qui exige Secure=true) pour que le cookie soit quand même renvoyé.
+            // Jwt:CookieSecure=false (conteneur Docker, tout en http, pas de certificat à gérer) : un
+            // cookie "Secure" serait alors silencieusement ignoré par le navigateur (reçu sur une
+            // réponse non-https) — on repasse donc à SameSite=Lax, suffisant ici car http des deux
+            // côtés + même hôte reste "same-site" au sens des cookies (seul le port diffère).
+            var securise = _configuration.GetValue("Jwt:CookieSecure", true);
             response.Cookies.Append(NomCookie, token, new CookieOptions
             {
                 HttpOnly = true,
-                Secure = true,
-                // None (pas Lax) : le frontend tourne en http (localhost:5173) et le backend en https
-                // (localhost:7194). Un schéma différent rend la requête "cross-site" pour les cookies
-                // (schemeful same-site, appliqué par défaut par les navigateurs), même sur le même nom
-                // d'hôte — un cookie Lax ne serait alors jamais renvoyé sur les appels fetch(). None
-                // exige Secure=true, déjà en place.
-                SameSite = SameSiteMode.None,
+                Secure = securise,
+                SameSite = securise ? SameSiteMode.None : SameSiteMode.Lax,
                 Path = "/",
                 Expires = DateTimeOffset.UtcNow.AddHours(heuresExpiration),
             });

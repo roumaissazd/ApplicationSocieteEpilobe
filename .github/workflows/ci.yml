@@ -84,3 +84,57 @@ jobs:
 
       - name: Test
         run: pytest -q
+
+  docker-build-push:
+    name: Docker build & push (${{ matrix.service.name }})
+    # Seulement sur push (pas sur une pull request) et seulement si les 3 jobs de tests passent :
+    # jamais d'image publiée si quelque chose est cassé.
+    if: github.event_name == 'push'
+    needs: [backend, frontend, ai-service]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service:
+          - name: backend
+            context: ./backend/EpilobeAI.Api
+          - name: frontend
+            context: ./frontend
+          - name: ai-service
+            context: ./ai-service
+    steps:
+      - uses: actions/checkout@v4
+
+      # ghcr.io exige un nom d'image en minuscules ; github.repository garde la casse du dépôt.
+      - name: Nom du dépôt en minuscules
+        run: echo "REPO_LC=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+
+      - name: Configuration de Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Connexion à GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Métadonnées de l'image (tags)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ env.REPO_LC }}/${{ matrix.service.name }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build et push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service.context }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

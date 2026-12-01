@@ -134,6 +134,14 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Applique les migrations en attente au démarrage : nécessaire pour le conteneur Postgres de
+// docker-compose, qui part d'une base vide à chaque premier lancement (idempotent — ne fait rien
+// si la base est déjà à jour, comme en développement local habituel).
+using (var scopeMigration = app.Services.CreateScope())
+{
+    scopeMigration.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
+
 if (args.Length >= 2 && args[0].Equals("import-clients", StringComparison.OrdinalIgnoreCase))
 {
     using var scope = app.Services.CreateScope();
