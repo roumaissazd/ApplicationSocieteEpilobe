@@ -135,7 +135,7 @@ function LayoutInner() {
 
   async function onLogout() {
     await logout()
-    navigate('/login', { replace: true })
+    void navigate('/login', { replace: true })
   }
 
   return (

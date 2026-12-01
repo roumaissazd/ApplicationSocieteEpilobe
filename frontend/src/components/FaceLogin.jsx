@@ -32,7 +32,7 @@ function FaceLogin({ emailInitial = '', onRetour }) {
       const resultat = await api.loginVisage(email.trim(), photo)
       camera.arreter()
       login(resultat)
-      navigate('/', { replace: true })
+      void navigate('/', { replace: true })
     } catch (err) {
       setErreur(err.message)
     } finally {

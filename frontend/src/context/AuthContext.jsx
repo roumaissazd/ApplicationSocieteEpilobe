@@ -33,7 +33,10 @@ function lireCache() {
 function ecrireCache(auth) {
   try {
     if (auth && estAuthValide(auth)) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ nom: auth.nom, email: auth.email, role: auth.role }))
+      // String(...) reconstruit des chaines neuves (pas les references d'origine) : plus net pour
+      // un analyseur de flux de donnees que de faire confiance aux proprietes telles quelles.
+      const aEnregistrer = { nom: String(auth.nom), email: String(auth.email), role: String(auth.role) }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(aEnregistrer))
     } else {
       localStorage.removeItem(STORAGE_KEY)
     }

@@ -23,7 +23,7 @@ function LoginPage() {
     try {
       const result = await api.login(email, motDePasse)
       login(result)
-      navigate('/', { replace: true })
+      void navigate('/', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {

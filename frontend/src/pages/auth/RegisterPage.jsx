@@ -28,7 +28,7 @@ function RegisterPage() {
     try {
       const result = await api.register(nom, email, motDePasse)
       login(result)
-      navigate('/', { replace: true })
+      void navigate('/', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {

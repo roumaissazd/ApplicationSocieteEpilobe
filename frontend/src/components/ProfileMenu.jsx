@@ -84,7 +84,7 @@ function ProfileMenu() {
             className="btn btn-primary profile-menu-edit"
             onClick={() => {
               setOpen(false)
-              navigate('/profil/modifier')
+              void navigate('/profil/modifier')
             }}
           >
             Modifier mon profil
