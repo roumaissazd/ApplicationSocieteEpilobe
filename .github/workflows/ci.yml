@@ -96,10 +96,9 @@ jobs:
           fetch-depth: 0
 
       - name: Analyse SonarCloud
-        uses: SonarSource/sonarqube-scan-action@v4
+        uses: SonarSource/sonarcloud-github-action@v2
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: https://sonarcloud.io
 
   docker-build-push:
     name: Docker build & push (${{ matrix.service.name }})
