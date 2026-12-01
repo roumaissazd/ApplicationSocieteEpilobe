@@ -85,6 +85,22 @@ jobs:
       - name: Test
         run: pytest -q
 
+  sonarcloud:
+    name: Analyse SonarCloud
+    needs: [backend, frontend, ai-service]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Historique complet : SonarCloud s'en sert pour le blame/les nouvelles lignes de code.
+          fetch-depth: 0
+
+      - name: Analyse SonarCloud
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+
   docker-build-push:
     name: Docker build & push (${{ matrix.service.name }})
     # Seulement sur push (pas sur une pull request) et seulement si les 3 jobs de tests passent :
