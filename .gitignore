@@ -41,6 +41,9 @@ backend/EpilobeAI.Api/App_Data/
 
 # Service IA
 ai-service/.venv/
-ai-service/.env
 ai-service/**/__pycache__/
 ai-service/.pytest_cache/
+
+# Variables d'environnement (clés API, secrets) : jamais versionnées, où que ce soit dans le repo —
+# pas seulement ai-service/.env. Ne matche pas .env.example (nom différent), qui reste versionné.
+.env
