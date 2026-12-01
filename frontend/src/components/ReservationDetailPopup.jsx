@@ -113,7 +113,7 @@ function ContenuSection({ section, r }) {
 
 function ReservationDetailPopup({ reservation: r, section, onFermer }) {
   return createPortal(
-    <div className="detail-overlay" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
+    <div className="detail-overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
       <div className="detail-popup detail-popup-compact">
         <div className="detail-entete">
           <div>

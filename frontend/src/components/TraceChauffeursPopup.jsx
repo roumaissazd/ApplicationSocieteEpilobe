@@ -61,7 +61,7 @@ function TraceChauffeursPopup({ jour, onFermer }) {
   const points = groupeSelectionne ? construirePoints(groupeSelectionne.arrets) : []
 
   return createPortal(
-    <div className="trace-overlay" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
+    <div className="trace-overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
       <div className="trace-popup">
         <div className="trace-entete">
           <h3>

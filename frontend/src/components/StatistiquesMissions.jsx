@@ -227,6 +227,7 @@ function StatistiquesMissions({ dateMin, dateMax, categorie = null, vue = 'gener
   return createPortal(
     <div
       className={`stats-page-overlay${pleinEcran ? ' stats-page-overlay-pleine' : ''}`}
+      role="presentation"
       onMouseDown={(e) => e.target === e.currentTarget && onFermer?.()}
     >
     <section

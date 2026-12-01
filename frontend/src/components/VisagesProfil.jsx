@@ -74,7 +74,9 @@ function VisagesProfil() {
   }, [])
 
   useEffect(() => {
-    charger()
+    // charger() gere deja sa propre erreur (.catch) ; un effet ne peut pas etre async, ignore
+    // volontairement la promesse plutot que de la laisser flotter implicitement.
+    void charger()
   }, [charger])
 
   async function envoyer(fichier) {
@@ -253,10 +255,10 @@ function VisagesProfil() {
           type="file"
           accept="image/png,image/jpeg,image/webp"
           hidden
-          onChange={(e) => {
+          onChange={async (e) => {
             const fichier = e.target.files?.[0]
             e.target.value = ''
-            if (fichier) envoyer(fichier)
+            if (fichier) await envoyer(fichier)
           }}
         />
         {photos.length > 0 && (

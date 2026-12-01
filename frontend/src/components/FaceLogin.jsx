@@ -64,7 +64,16 @@ function FaceLogin({ emailInitial = '', onRetour }) {
             <CameraVue videoRef={camera.videoRef} />
           </div>
           <p className="face-login-aide">Place ton visage dans l’ovale, de face et bien éclairé.</p>
-          <button type="button" className="btn btn-primary auth-submit" disabled={analyse} onClick={scanner}>
+          <button
+            type="button"
+            className="btn btn-primary auth-submit"
+            disabled={analyse}
+            onClick={() => {
+              // scanner() gere deja ses propres erreurs (try/catch/finally interne) : on ignore
+              // volontairement la promesse, un gestionnaire d'evenement ne peut de toute facon pas etre awaite.
+              void scanner()
+            }}
+          >
             <IconCamera width={16} height={16} /> {analyse ? 'Analyse par l’IA…' : 'Scanner mon visage'}
           </button>
         </>

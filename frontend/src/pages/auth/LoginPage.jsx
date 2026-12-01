@@ -51,7 +51,13 @@ function LoginPage() {
           <>
         {error && <div className="alert alert-danger">{error}</div>}
 
-        <form onSubmit={onSubmit}>
+        <form
+          onSubmit={(e) => {
+            // onSubmit gere deja ses erreurs (try/catch interne) : promesse volontairement
+            // ignoree, un gestionnaire d'evenement ne peut pas etre awaite.
+            void onSubmit(e)
+          }}
+        >
           <div className="auth-field">
             <label htmlFor="email">Email</label>
             <input

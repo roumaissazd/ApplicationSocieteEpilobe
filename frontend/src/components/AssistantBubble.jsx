@@ -66,10 +66,10 @@ function AssistantBubble() {
     }
   }
 
-  function onKeyDown(e) {
+  async function onKeyDown(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      onEnvoyer(e)
+      await onEnvoyer(e)
     }
   }
 

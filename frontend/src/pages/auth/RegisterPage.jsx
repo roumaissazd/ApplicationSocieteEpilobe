@@ -52,7 +52,13 @@ function RegisterPage() {
 
         {error && <div className="alert alert-danger">{error}</div>}
 
-        <form onSubmit={onSubmit}>
+        <form
+          onSubmit={(e) => {
+            // onSubmit gere deja ses erreurs (try/catch interne) : promesse volontairement
+            // ignoree, un gestionnaire d'evenement ne peut pas etre awaite.
+            void onSubmit(e)
+          }}
+        >
           <div className="auth-field">
             <label htmlFor="nom">Nom</label>
             <input id="nom" type="text" required value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="name" />

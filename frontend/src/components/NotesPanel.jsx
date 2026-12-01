@@ -153,19 +153,19 @@ function NotesPanel() {
     }
   }
 
-  function onKeyDownEdition(e, id, aUnFichier) {
+  async function onKeyDownEdition(e, id, aUnFichier) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      onEnregistrerEdition(id, aUnFichier)
+      await onEnregistrerEdition(id, aUnFichier)
     } else if (e.key === 'Escape') {
       onAnnulerEdition()
     }
   }
 
-  function onKeyDown(e) {
+  async function onKeyDown(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      onEnvoyer(e)
+      await onEnvoyer(e)
     }
   }
 
@@ -209,7 +209,6 @@ function NotesPanel() {
                           onChange={(e) => setContenuEdition(e.target.value)}
                           onKeyDown={(e) => onKeyDownEdition(e, n.idNote, !!n.fichierUrl)}
                           maxLength={2000}
-                          autoFocus
                         />
                         <div className="note-edit-actions">
                           <button

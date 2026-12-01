@@ -109,7 +109,7 @@ function PrevisionDemande({ horizonJours = 14, onFermer }) {
   const mois = useMemo(() => {
     const cles = new Set()
     for (const iso of points.keys()) cles.add(cleMois(iso))
-    return [...cles].sort()
+    return [...cles].sort((a, b) => a.localeCompare(b))
   }, [points])
 
   const premierMois = mois[0] ?? null
@@ -151,6 +151,7 @@ function PrevisionDemande({ horizonJours = 14, onFermer }) {
   return createPortal(
     <div
       className="stats-page-overlay"
+      role="presentation"
       onMouseDown={(e) => e.target === e.currentTarget && onFermer?.()}
     >
     <section ref={panneauRef} className="stats-panneau stats-modal-carte" aria-label="Prévision de la demande">
@@ -318,7 +319,11 @@ function PrevisionDemande({ horizonJours = 14, onFermer }) {
     </section>
 
     {infosOuvertes && donnees && (
-      <div className="prevision-info-overlay" onMouseDown={(e) => e.target === e.currentTarget && setInfosOuvertes(false)}>
+      <div
+        className="prevision-info-overlay"
+        role="presentation"
+        onMouseDown={(e) => e.target === e.currentTarget && setInfosOuvertes(false)}
+      >
         <div className="prevision-info-popup">
           <div className="prevision-info-popup-entete">
             <h3>Fiabilité du modèle</h3>

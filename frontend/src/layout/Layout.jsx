@@ -170,7 +170,9 @@ function LayoutInner() {
         </nav>
       </aside>
 
-      {estMobile && sidebarOuverte && <div className="sidebar-backdrop" onClick={() => setSidebarOuverte(false)} />}
+      {estMobile && sidebarOuverte && (
+        <div className="sidebar-backdrop" role="presentation" onClick={() => setSidebarOuverte(false)} />
+      )}
 
       <div className="app-main">
         <header className="app-navbar">
@@ -214,7 +216,15 @@ function LayoutInner() {
               {theme === 'dark' ? <IconSun width={18} height={18} /> : <IconMoon width={18} height={18} />}
             </button>
             <ProfileMenu />
-            <button type="button" className="navbar-action navbar-logout" onClick={onLogout}>
+            <button
+              type="button"
+              className="navbar-action navbar-logout"
+              onClick={() => {
+                // onLogout gere deja ses erreurs (logout() a son propre try/catch) : promesse
+                // volontairement ignoree, un gestionnaire d'evenement ne peut pas etre awaite.
+                void onLogout()
+              }}
+            >
               <IconLogout />
               <span>Déconnexion</span>
             </button>

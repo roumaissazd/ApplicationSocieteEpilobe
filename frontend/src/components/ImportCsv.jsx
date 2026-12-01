@@ -176,8 +176,18 @@ function ImportCsv() {
           {termines.some((f) => f.resultat.dateMin) && (
             <p>
               Période ajoutée :{' '}
-              {formatDate(termines.map((f) => f.resultat.dateMin).filter(Boolean).sort()[0])} →{' '}
-              {formatDate(termines.map((f) => f.resultat.dateMax).filter(Boolean).sort().at(-1))}.{' '}
+              {formatDate(
+                termines.map((f) => f.resultat.dateMin).filter(Boolean).sort((a, b) => a.localeCompare(b))[0],
+              )}{' '}
+              →{' '}
+              {formatDate(
+                termines
+                  .map((f) => f.resultat.dateMax)
+                  .filter(Boolean)
+                  .sort((a, b) => a.localeCompare(b))
+                  .at(-1),
+              )}
+              .{' '}
               <Link to="/historique-planification">Voir dans l'historique de planification ›</Link>
             </p>
           )}

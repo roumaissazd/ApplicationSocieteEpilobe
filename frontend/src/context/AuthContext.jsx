@@ -7,10 +7,24 @@ const AuthContext = createContext(null)
 // chargement, sans "flash" de déconnexion, en attendant la confirmation du serveur.
 const STORAGE_KEY = 'epilobeai_auth'
 
+// Le contenu de localStorage peut être altéré (autre script, onglet, ou manuellement dans les
+// devtools) : on ne fait jamais confiance à sa forme sans la valider, ni en lecture ni en écriture.
+function estAuthValide(valeur) {
+  return (
+    typeof valeur === 'object' &&
+    valeur !== null &&
+    typeof valeur.nom === 'string' &&
+    typeof valeur.email === 'string' &&
+    typeof valeur.role === 'string'
+  )
+}
+
 function lireCache() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : null
+    if (!raw) return null
+    const valeur = JSON.parse(raw)
+    return estAuthValide(valeur) ? valeur : null
   } catch {
     return null
   }
@@ -18,8 +32,8 @@ function lireCache() {
 
 function ecrireCache(auth) {
   try {
-    if (auth) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(auth))
+    if (auth && estAuthValide(auth)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ nom: auth.nom, email: auth.email, role: auth.role }))
     } else {
       localStorage.removeItem(STORAGE_KEY)
     }

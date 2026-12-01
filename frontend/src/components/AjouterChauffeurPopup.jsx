@@ -51,7 +51,7 @@ function AjouterChauffeurPopup({ onFermer, onCree }) {
   }
 
   return createPortal(
-    <div className="ajout-chauffeur-overlay" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
+    <div className="ajout-chauffeur-overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
       <form className="ajout-chauffeur-popup" onSubmit={onValider}>
         <div className="ajout-chauffeur-entete">
           <h3>Ajouter un chauffeur</h3>
@@ -73,7 +73,7 @@ function AjouterChauffeurPopup({ onFermer, onCree }) {
           </label>
           <label className="ajout-chauffeur-champ">
             <span>Prénom *</span>
-            <input type="text" value={valeurs.prenom} onChange={(e) => champ('prenom', e.target.value)} autoFocus required />
+            <input type="text" value={valeurs.prenom} onChange={(e) => champ('prenom', e.target.value)} required />
           </label>
           <label className="ajout-chauffeur-champ">
             <span>Nom *</span>

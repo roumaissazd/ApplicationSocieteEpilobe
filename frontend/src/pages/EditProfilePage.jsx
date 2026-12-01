@@ -23,6 +23,7 @@ function EditProfilePage() {
   const fileInputRef = useRef(null)
 
   const [loading, setLoading] = useState(true)
+  const [chargementError, setChargementError] = useState(null)
   const [photoUrl, setPhotoUrl] = useState(null)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [photoError, setPhotoError] = useState(null)
@@ -52,6 +53,7 @@ function EditProfilePage() {
         setTelephone(profil.telephone ?? '')
         setPhotoUrl(profil.photoUrl)
       })
+      .catch((err) => setChargementError(err.message))
       .finally(() => setLoading(false))
   }, [])
 
@@ -116,6 +118,7 @@ function EditProfilePage() {
   const photo = urlPhoto(photoUrl)
 
   if (loading) return <Loader />
+  if (chargementError) return <div className="alert alert-danger">{chargementError}</div>
 
   return (
     <div className="profile-edit-wrap">
@@ -173,7 +176,11 @@ function EditProfilePage() {
         <div className="card-body">
           {infosError && <div className="alert alert-danger">{infosError}</div>}
           {infosSuccess && <div className="alert alert-success">Informations mises à jour.</div>}
-          <form onSubmit={onSubmitInfos}>
+          <form
+            onSubmit={(e) => {
+              void onSubmitInfos(e)
+            }}
+          >
             <div className="profile-fields-grid">
               <div>
                 <label className="profile-field-label" htmlFor="nom">
@@ -266,7 +273,11 @@ function EditProfilePage() {
             <div className="profile-password-form">
               {motDePasseError && <div className="alert alert-danger">{motDePasseError}</div>}
               {motDePasseSuccess && <div className="alert alert-success">Mot de passe mis à jour.</div>}
-              <form onSubmit={onSubmitMotDePasse}>
+              <form
+                onSubmit={(e) => {
+                  void onSubmitMotDePasse(e)
+                }}
+              >
                 <div className="profile-fields-grid">
                   <div>
                     <label className="profile-field-label" htmlFor="motDePasseActuel">

@@ -45,7 +45,7 @@ function ModifierClientPopup({ client, onFermer, onModifie }) {
   }
 
   return createPortal(
-    <div className="modif-client-overlay" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
+    <div className="modif-client-overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
       <form className="modif-client-popup" onSubmit={onValider}>
         <div className="modif-client-entete">
           <h3>Modifier le client</h3>
@@ -61,7 +61,6 @@ function ModifierClientPopup({ client, onFermer, onModifie }) {
               type="text"
               value={valeurs.nom_client}
               onChange={(e) => champ('nom_client', e.target.value)}
-              autoFocus
               required
             />
           </label>

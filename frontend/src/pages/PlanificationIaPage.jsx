@@ -154,7 +154,6 @@ function SelectChauffeur({ reservation, chauffeurs, onChange, disabled }) {
       className="ia-select"
       value={valeurActuelle}
       disabled={disabled}
-      autoFocus
       onBlur={() => setEnEdition(false)}
       onChange={(e) => {
         onChange(decoderValeur(e.target.value))
@@ -261,7 +260,9 @@ function PlanificationIaPage() {
   }
 
   useEffect(() => {
-    chargerStatsEtChauffeurs()
+    // chargerStatsEtChauffeurs() gere deja sa propre erreur (try/catch interne) ; un effet ne
+    // peut pas etre async, ignore volontairement la promesse plutot que de la laisser flotter.
+    void chargerStatsEtChauffeurs()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -270,7 +271,7 @@ function PlanificationIaPage() {
   }, [recherche, jour, pageSize])
 
   useEffect(() => {
-    chargerPage()
+    void chargerPage()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize, jour, recherche])
 
@@ -411,9 +412,9 @@ function PlanificationIaPage() {
           <div
             className="ia-dropzone"
             onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
+            onDrop={async (e) => {
               e.preventDefault()
-              if (!enImport) onFichierChoisi(e.dataTransfer.files?.[0])
+              if (!enImport) await onFichierChoisi(e.dataTransfer.files?.[0])
             }}
           >
             <IconUpload width={26} height={26} aria-hidden="true" />
@@ -429,8 +430,8 @@ function PlanificationIaPage() {
               type="file"
               accept=".csv,text/csv"
               hidden
-              onChange={(e) => {
-                onFichierChoisi(e.target.files?.[0])
+              onChange={async (e) => {
+                await onFichierChoisi(e.target.files?.[0])
                 e.target.value = ''
               }}
             />
@@ -825,6 +826,7 @@ function PlanificationIaPage() {
         createPortal(
           <div
             className="ia-gain-overlay"
+            role="presentation"
             onMouseDown={(e) => e.target === e.currentTarget && setGainOuvert(false)}
           >
             <div className="ia-gain-popup">
@@ -876,6 +878,7 @@ function PlanificationIaPage() {
         createPortal(
           <div
             className="ia-etapes-overlay"
+            role="presentation"
             onMouseDown={(e) => e.target === e.currentTarget && setEtapesOuvertes(false)}
           >
             <div className="ia-etapes-popup">

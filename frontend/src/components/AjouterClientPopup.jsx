@@ -45,7 +45,7 @@ function AjouterClientPopup({ onFermer, onCree }) {
   }
 
   return createPortal(
-    <div className="ajout-client-overlay" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
+    <div className="ajout-client-overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
       <form className="ajout-client-popup" onSubmit={onValider}>
         <div className="ajout-client-entete">
           <h3>Ajouter un client</h3>
@@ -57,7 +57,7 @@ function AjouterClientPopup({ onFermer, onCree }) {
         <div className="ajout-client-grille">
           <label className="ajout-client-champ">
             <span>Nom *</span>
-            <input type="text" value={valeurs.nom_client} onChange={(e) => champ('nom_client', e.target.value)} autoFocus required />
+            <input type="text" value={valeurs.nom_client} onChange={(e) => champ('nom_client', e.target.value)} required />
           </label>
           <label className="ajout-client-champ">
             <span>Téléphone</span>

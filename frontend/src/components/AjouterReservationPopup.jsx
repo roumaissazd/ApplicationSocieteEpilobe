@@ -55,7 +55,7 @@ function AjouterReservationPopup({ jourParDefaut, onFermer, onCreee }) {
   }
 
   return createPortal(
-    <div className="ajout-overlay" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
+    <div className="ajout-overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onFermer()}>
       <form className="ajout-popup" onSubmit={onValider}>
         <div className="ajout-entete">
           <h3>Ajouter une réservation</h3>
@@ -77,7 +77,6 @@ function AjouterReservationPopup({ jourParDefaut, onFermer, onCreee }) {
               value={nomClient}
               onChange={(e) => setNomClient(e.target.value)}
               placeholder="Nom du client"
-              autoFocus
               required
             />
           </label>
