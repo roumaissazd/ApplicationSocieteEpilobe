@@ -8,6 +8,9 @@ import Pagination from '../components/Pagination'
 import ColumnPicker from '../components/ColumnPicker'
 import FilterBar from '../components/FilterBar'
 import Loader from '../components/Loader'
+import ModifierClientPopup from '../components/ModifierClientPopup'
+import AjouterClientPopup from '../components/AjouterClientPopup'
+import { IconEdit, IconPlus } from '../components/Icons'
 import { appliquerFiltres, optionsDistinctes, valeursVides } from '../utils/filtres'
 
 function typeBadgeClass(type) {
@@ -51,6 +54,8 @@ function ClientsPage() {
   const [error, setError] = useState(null)
   const [valeurs, setValeurs] = useState(() => valeursVides(FILTRES))
   const { visibles, setVisibles, reinitialiser } = useColonnesVisibles('epilobeai_colonnes_clients', COLONNES)
+  const [clientEnEdition, setClientEnEdition] = useState(null)
+  const [ajoutOuvert, setAjoutOuvert] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -71,6 +76,16 @@ function ClientsPage() {
 
   const { pageData, page, setPage, pageSize, setPageSize, totalPages, total } = usePagination(affiches)
 
+  function onClientModifie(modifie) {
+    setClients((courants) => courants.map((c) => (c.id_client === modifie.id_client ? modifie : c)))
+    setClientEnEdition(null)
+  }
+
+  function onClientCree(cree) {
+    setClients((courants) => [cree, ...courants])
+    setAjoutOuvert(false)
+  }
+
   return (
     <>
       <div className="page-header">
@@ -80,6 +95,10 @@ function ClientsPage() {
             {nbActifs > 0 ? `${affiches.length} sur ${clients.length}` : clients.length} client(s)
           </div>
         </div>
+        <button type="button" className="btn btn-primary" onClick={() => setAjoutOuvert(true)}>
+          <IconPlus width={16} height={16} aria-hidden="true" />
+          Ajouter un client
+        </button>
       </div>
       <div className="card">
         <FilterBar
@@ -109,6 +128,7 @@ function ClientsPage() {
                       {colonnesAffichees.map((c) => (
                         <th key={c.key}>{c.label}</th>
                       ))}
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -119,6 +139,12 @@ function ClientsPage() {
                             {col.rendu(c)}
                           </td>
                         ))}
+                        <td className="nw">
+                          <button type="button" className="btn btn-secondary" onClick={() => setClientEnEdition(c)}>
+                            <IconEdit width={14} height={14} aria-hidden="true" />
+                            Modifier
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -136,6 +162,16 @@ function ClientsPage() {
           )}
         </div>
       </div>
+
+      {clientEnEdition && (
+        <ModifierClientPopup
+          client={clientEnEdition}
+          onFermer={() => setClientEnEdition(null)}
+          onModifie={onClientModifie}
+        />
+      )}
+
+      {ajoutOuvert && <AjouterClientPopup onFermer={() => setAjoutOuvert(false)} onCree={onClientCree} />}
     </>
   )
 }

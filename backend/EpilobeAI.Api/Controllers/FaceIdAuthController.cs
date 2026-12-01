@@ -19,6 +19,7 @@ namespace EpilobeAI.Api.Controllers
 
         private readonly AppDbContext _context;
         private readonly IJwtTokenService _jwt;
+        private readonly IAuthCookieService _authCookieService;
         private readonly IFaceIdService _faceId;
         private readonly IEmpreinteProtection _protection;
         private readonly ILogger<FaceIdAuthController> _log;
@@ -27,6 +28,7 @@ namespace EpilobeAI.Api.Controllers
         public FaceIdAuthController(
             AppDbContext context,
             IJwtTokenService jwt,
+            IAuthCookieService authCookieService,
             IFaceIdService faceId,
             IEmpreinteProtection protection,
             IConfiguration configuration,
@@ -34,6 +36,7 @@ namespace EpilobeAI.Api.Controllers
         {
             _context = context;
             _jwt = jwt;
+            _authCookieService = authCookieService;
             _faceId = faceId;
             _protection = protection;
             _log = log;
@@ -103,7 +106,8 @@ namespace EpilobeAI.Api.Controllers
                 _log.LogInformation("Face ID accepté pour l'utilisateur {Id} (score {Score:F3}).",
                     utilisateur!.id_utilisateur, verification.Score);
                 var token = _jwt.GenerateToken(utilisateur);
-                return Ok(new AuthResponse(token, utilisateur.nom, utilisateur.email, utilisateur.role));
+                _authCookieService.Definir(Response, token);
+                return Ok(new AuthResponse(utilisateur.nom, utilisateur.email, utilisateur.role));
             }
             catch (FaceIdException ex)
             {

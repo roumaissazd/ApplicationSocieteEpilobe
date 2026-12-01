@@ -6,10 +6,12 @@ import Loader from '../components/Loader'
 import Pagination from '../components/Pagination'
 import TraceChauffeursPopup from '../components/TraceChauffeursPopup'
 import ReservationDetailPopup from '../components/ReservationDetailPopup'
+import AjouterReservationPopup from '../components/AjouterReservationPopup'
 import {
   IconCheck,
   IconEdit,
   IconFile,
+  IconPlus,
   IconRoute,
   IconSparkles,
   IconTrash,
@@ -205,6 +207,7 @@ function PlanificationIaPage() {
   const [enValidationJour, setEnValidationJour] = useState(false)
   const [resultatValidationJour, setResultatValidationJour] = useState(null)
   const [detailReservation, setDetailReservation] = useState(null)
+  const [ajoutOuvert, setAjoutOuvert] = useState(false)
   const champFichier = useRef(null)
 
   useEffect(() => {
@@ -375,6 +378,13 @@ function PlanificationIaPage() {
     }
   }
 
+  async function onReservationCreee(creee) {
+    setAjoutOuvert(false)
+    setPage(1)
+    if (!modeRecherche) setJour(creee.dateCourse)
+    await chargerTout()
+  }
+
   const aTraiter = stats.importee > 0
 
   return (
@@ -454,6 +464,10 @@ function PlanificationIaPage() {
         <div className="ia-card-header">
           <h2>2. Affecter un chauffeur</h2>
           <div className="ia-card-header-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setAjoutOuvert(true)}>
+              <IconPlus width={16} height={16} aria-hidden="true" />
+              Ajouter une réservation
+            </button>
             <button type="button" className="btn btn-primary ia-bouton-ia" disabled={!aTraiter || enTraitementIa} onClick={onAffecterIa}>
               <IconSparkles width={16} height={16} aria-hidden="true" />
               {enTraitementIa ? 'Analyse en cours…' : `Affecter chauffeur avec IA${aTraiter ? ` (${stats.importee})` : ''}`}
@@ -789,6 +803,14 @@ function PlanificationIaPage() {
       </section>
 
       {traceOuverte && jour && <TraceChauffeursPopup jour={jour} onFermer={() => setTraceOuverte(false)} />}
+
+      {ajoutOuvert && (
+        <AjouterReservationPopup
+          jourParDefaut={jour}
+          onFermer={() => setAjoutOuvert(false)}
+          onCreee={onReservationCreee}
+        />
+      )}
 
       {detailReservation && (
         <ReservationDetailPopup

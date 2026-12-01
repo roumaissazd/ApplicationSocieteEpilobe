@@ -1369,6 +1369,9 @@ namespace EpilobeAI.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("email")
+                        .HasColumnType("text");
+
                     b.Property<string>("favoris_historique")
                         .HasColumnType("text");
 
@@ -1400,6 +1403,9 @@ namespace EpilobeAI.Api.Migrations
 
                     b.Property<string>("statut")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("telephone")
                         .HasColumnType("text");
 
                     b.Property<string>("type_service")

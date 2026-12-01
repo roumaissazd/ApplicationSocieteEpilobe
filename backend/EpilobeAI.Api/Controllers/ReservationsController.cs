@@ -17,15 +17,18 @@ namespace EpilobeAI.Api.Controllers
         private readonly AppDbContext _context;
         private readonly IReservationImportService _importService;
         private readonly IPlanificationIaService _planificationIaService;
+        private readonly IWebHostEnvironment _environnement;
 
         public ReservationsController(
             AppDbContext context,
             IReservationImportService importService,
-            IPlanificationIaService planificationIaService)
+            IPlanificationIaService planificationIaService,
+            IWebHostEnvironment environnement)
         {
             _context = context;
             _importService = importService;
             _planificationIaService = planificationIaService;
+            _environnement = environnement;
         }
 
         // GET /api/Reservations?page=1&pageSize=50&statut=Proposee&search=dupont&dateDebut=...&dateFin=...
@@ -171,6 +174,8 @@ namespace EpilobeAI.Api.Controllers
                 return BadRequest(new { message = "Aucun fichier reçu." });
             }
 
+            await ImportArchiveService.ArchiverAsync(_environnement, "reservations", fichier.FileName, fichier.OpenReadStream());
+
             using var flux = fichier.OpenReadStream();
             var resultat = await _importService.ImporterAsync(flux);
             return resultat;
@@ -227,6 +232,60 @@ namespace EpilobeAI.Api.Controllers
             return Ok(VersDto(reservation));
         }
 
+        // Ajout manuel d'une réservation (hors import CSV) : rejoint le lot en cours (même
+        // date_import que les réservations déjà affichées) pour apparaître tout de suite dans la
+        // file du jour, plutôt que de former son propre lot invisible. "Importee" : passe par le
+        // circuit normal (proposition IA puis validation), comme une ligne venue d'un CSV.
+        [HttpPost]
+        public async Task<ActionResult<ReservationDto>> Creer([FromBody] CreerReservationRequest requete)
+        {
+            if (string.IsNullOrWhiteSpace(requete.NomClient))
+            {
+                return BadRequest(new { message = "Le nom du client est obligatoire." });
+            }
+
+            var dernierLot = await DernierLotAsync();
+            var reservation = new Models.Reservation
+            {
+                nom_client = requete.NomClient.Trim(),
+                telephone = string.IsNullOrWhiteSpace(requete.Telephone) ? null : requete.Telephone.Trim(),
+                email = string.IsNullOrWhiteSpace(requete.Email) ? null : requete.Email.Trim(),
+                passagers = string.IsNullOrWhiteSpace(requete.Passagers) ? requete.NomClient.Trim() : requete.Passagers.Trim(),
+                date_course = requete.DateCourse,
+                heure_debut = TimeOnly.TryParse(requete.HeureDebut, out var heure) ? heure : null,
+                prise_en_charge = string.IsNullOrWhiteSpace(requete.PriseEnCharge) ? null : requete.PriseEnCharge.Trim(),
+                destination = string.IsNullOrWhiteSpace(requete.Destination) ? null : requete.Destination.Trim(),
+                type_service = requete.TypeService,
+                type_vehicule = string.IsNullOrWhiteSpace(requete.TypeVehicule) ? null : requete.TypeVehicule.Trim(),
+                statut = "Importee",
+                date_import = dernierLot ?? DateTime.UtcNow,
+            };
+
+            _context.Reservations.Add(reservation);
+            await _context.SaveChangesAsync();
+
+            // "M" + id : distingue d'un dossier Wayplan (toujours numérique) un ajout manuel, connu
+            // seulement une fois l'id attribué par la base — d'où le second SaveChanges.
+            reservation.dossier = $"M{reservation.id_reservation}";
+
+            // Même nom (insensible à la casse) déjà dans db_client : on met à jour plutôt que
+            // dupliquer, et seulement les champs renseignés cette fois (on n'efface jamais un
+            // téléphone/email déjà connu avec une case laissée vide).
+            var nomNormalise = requete.NomClient.Trim().ToLower();
+            var client = await _context.Clients.FirstOrDefaultAsync(c => c.nom_client.ToLower() == nomNormalise);
+            if (client == null)
+            {
+                client = new Models.Client { nom_client = requete.NomClient.Trim() };
+                _context.Clients.Add(client);
+            }
+            if (!string.IsNullOrWhiteSpace(requete.Telephone)) client.tel_fixe = requete.Telephone.Trim();
+            if (!string.IsNullOrWhiteSpace(requete.Email)) client.email = requete.Email.Trim();
+
+            await _context.SaveChangesAsync();
+
+            return Ok(VersDto(reservation));
+        }
+
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Supprimer(int id)
         {
@@ -242,6 +301,8 @@ namespace EpilobeAI.Api.Controllers
             r.id_reservation,
             r.dossier,
             r.nom_client,
+            r.telephone,
+            r.email,
             r.passagers,
             r.date_course,
             r.heure_debut,
@@ -262,6 +323,21 @@ namespace EpilobeAI.Api.Controllers
 
     public record MajReservationRequest(string? ChauffeurFinal, int? IdDossierFinal, bool Valider);
 
+    public record CreerReservationRequest(
+        string NomClient,
+        DateOnly DateCourse,
+        // string, pas TimeOnly : le convertisseur JSON intégré de TimeOnly exige un format strict
+        // ("HH:mm:ss") et rejette le "HH:mm" (sans secondes) qu'envoie <input type="time">. Parsé à
+        // la main ci-dessous avec TimeOnly.TryParse, plus tolérant.
+        string? HeureDebut,
+        string? Telephone,
+        string? Email,
+        string? Passagers,
+        string? PriseEnCharge,
+        string? Destination,
+        string? TypeService,
+        string? TypeVehicule);
+
     public record ReservationsPageDto(List<ReservationDto> Items, int Total);
 
     public record ReservationStatsDto(
@@ -271,6 +347,8 @@ namespace EpilobeAI.Api.Controllers
         int IdReservation,
         string Dossier,
         string NomClient,
+        string? Telephone,
+        string? Email,
         string Passagers,
         DateOnly DateCourse,
         TimeOnly? HeureDebut,

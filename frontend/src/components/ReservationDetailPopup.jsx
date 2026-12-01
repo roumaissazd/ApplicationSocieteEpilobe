@@ -55,6 +55,9 @@ function ContenuSection({ section, r }) {
             )}
           </div>
           <div className="detail-sous-valeur">{r.passagers || 'Nombre de passagers non renseigné'}</div>
+          {(r.telephone || r.email) && (
+            <div className="detail-sous-valeur">{[r.telephone, r.email].filter(Boolean).join(' · ')}</div>
+          )}
         </div>
       </div>
     )

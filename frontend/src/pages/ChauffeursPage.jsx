@@ -8,6 +8,8 @@ import Pagination from '../components/Pagination'
 import ColumnPicker from '../components/ColumnPicker'
 import FilterBar from '../components/FilterBar'
 import Loader from '../components/Loader'
+import AjouterChauffeurPopup from '../components/AjouterChauffeurPopup'
+import { IconPlus } from '../components/Icons'
 import { FILTRES_VIDES, filtrerChauffeurs, nombreFiltresActifs } from '../utils/chauffeurFiltres'
 import { optionsDistinctes } from '../utils/filtres'
 
@@ -75,6 +77,7 @@ function ChauffeursPage() {
   const [loading, setLoading] = useState(true)
   const [valeurs, setValeurs] = useState(FILTRES_VIDES)
   const { visibles, setVisibles, reinitialiser } = useColonnesVisibles('epilobeai_colonnes_chauffeurs', COLONNES)
+  const [ajoutOuvert, setAjoutOuvert] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -94,6 +97,11 @@ function ChauffeursPage() {
   const colonnesAffichees = COLONNES.filter((c) => visibles.includes(c.key))
 
   const { pageData, page, setPage, pageSize, setPageSize, totalPages, total } = usePagination(affiches)
+
+  function onChauffeurCree(cree) {
+    setDossiers((courants) => [cree, ...courants])
+    setAjoutOuvert(false)
+  }
 
   const maj = (cle) => (e) => setValeurs((v) => ({ ...v, [cle]: e.target.value }))
   const classeActif = (valeur) => (valeur ? 'actif' : undefined)
@@ -132,6 +140,10 @@ function ChauffeursPage() {
             {nbActifs > 0 ? `${affiches.length} sur ${dossiers.length}` : dossiers.length} chauffeur(s)
           </div>
         </div>
+        <button type="button" className="btn btn-primary" onClick={() => setAjoutOuvert(true)}>
+          <IconPlus width={16} height={16} aria-hidden="true" />
+          Ajouter un chauffeur
+        </button>
       </div>
       <div className="card">
         <FilterBar
@@ -191,6 +203,8 @@ function ChauffeursPage() {
           )}
         </div>
       </div>
+
+      {ajoutOuvert && <AjouterChauffeurPopup onFermer={() => setAjoutOuvert(false)} onCree={onChauffeurCree} />}
     </>
   )
 }

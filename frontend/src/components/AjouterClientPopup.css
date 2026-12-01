@@ -1,0 +1,118 @@
+.ajout-client-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease both;
+}
+
+.ajout-client-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 620px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: fadeInUp 0.2s var(--ease) both;
+}
+
+.ajout-client-entete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ajout-client-entete h3 {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.ajout-client-fermer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ajout-client-fermer:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ajout-client-grille {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.ajout-client-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.ajout-client-champ > span {
+  color: var(--primary-hover);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ajout-client-champ input,
+.ajout-client-champ select {
+  height: 36px;
+  padding: 0 0.6rem;
+  border: 1px solid rgba(79, 70, 229, 0.28);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85rem;
+}
+
+.ajout-client-champ input:focus,
+.ajout-client-champ select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.ajout-client-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .ajout-client-grille {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .ajout-client-grille {
+    grid-template-columns: 1fr;
+  }
+}

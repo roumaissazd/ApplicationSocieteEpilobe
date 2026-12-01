@@ -16,6 +16,12 @@ namespace EpilobeAI.Api.Models
 
         public string dossier { get; set; } = "";
         public string nom_client { get; set; } = "";
+
+        // Coordonnées du client : jamais fournies par l'import CSV Wayplan (qui ne les contient pas),
+        // uniquement saisies à la main pour une réservation ajoutée manuellement (voir ReservationsController.Creer).
+        public string? telephone { get; set; }
+        public string? email { get; set; }
+
         public string passagers { get; set; } = "";
         public DateOnly date_course { get; set; }
         public TimeOnly? heure_debut { get; set; }

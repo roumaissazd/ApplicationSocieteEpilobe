@@ -21,12 +21,18 @@ namespace EpilobeAI.Api.Controllers
         private readonly AppDbContext _context;
         private readonly IMissionImportService _import;
         private readonly IPrevisionService _prevision;
+        private readonly IWebHostEnvironment _environnement;
 
-        public MissionsController(AppDbContext context, IMissionImportService import, IPrevisionService prevision)
+        public MissionsController(
+            AppDbContext context,
+            IMissionImportService import,
+            IPrevisionService prevision,
+            IWebHostEnvironment environnement)
         {
             _context = context;
             _import = import;
             _prevision = prevision;
+            _environnement = environnement;
         }
 
         // POST /api/Missions/import  (multipart/form-data, champ « fichier »)
@@ -47,6 +53,8 @@ namespace EpilobeAI.Api.Controllers
             {
                 return BadRequest(new { message = "Seuls les fichiers .csv sont acceptés." });
             }
+
+            await ImportArchiveService.ArchiverAsync(_environnement, "missions", fichier.FileName, fichier.OpenReadStream());
 
             try
             {

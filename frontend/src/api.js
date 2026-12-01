@@ -1,24 +1,9 @@
 const API_URL = 'https://localhost:7194'
 
-function lireTokenInitial() {
-  try {
-    const raw = localStorage.getItem('epilobeai_auth')
-    return raw ? JSON.parse(raw)?.token ?? null : null
-  } catch {
-    return null
-  }
-}
-
-// Initialisé de façon synchrone (pas dans un useEffect) pour que le token soit déjà
-// attaché aux requêtes dès le tout premier rendu, avant que les pages ne lancent leurs
-// appels API — sinon ces appels partent sans token, reçoivent un 401, et déclenchent
-// une déconnexion automatique juste après une actualisation de page.
-let authToken = lireTokenInitial()
+// Le token JWT voyage en cookie httpOnly (posé par le serveur à la connexion) : ce fichier ne le
+// lit ni ne le stocke jamais lui-même — "credentials: include" suffit pour que le navigateur
+// l'envoie automatiquement à chaque requête vers l'API.
 let onUnauthorized = null
-
-export function setAuthToken(token) {
-  authToken = token
-}
 
 export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler
@@ -37,11 +22,8 @@ async function request(path, options = {}) {
   if (!options.isFormData) {
     headers['Content-Type'] = 'application/json'
   }
-  if (authToken) {
-    headers['Authorization'] = `Bearer ${authToken}`
-  }
 
-  const res = await fetch(`${API_URL}${path}`, { ...options, headers })
+  const res = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: 'include' })
 
   // Un 401 signifie « session expirée »… sauf sur les écrans de connexion, où c'est « identifiants refusés » :
   // le message du serveur doit alors s'afficher tel quel.
@@ -59,12 +41,11 @@ async function request(path, options = {}) {
   return res.json()
 }
 
-// Récupère un fichier protégé (ex. photo de visage) avec le jeton, pour l'afficher via une URL d'objet :
-// un <img src> direct ne peut pas envoyer l'en-tête Authorization.
+// Récupère un fichier protégé (ex. photo de visage), pour l'afficher via une URL d'objet : un
+// <img src> direct enverrait bien le cookie, mais ne peut pas réagir à un 401 pour déclencher une
+// déconnexion propre.
 async function requestBlob(path) {
-  const res = await fetch(`${API_URL}${path}`, {
-    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-  })
+  const res = await fetch(`${API_URL}${path}`, { credentials: 'include' })
   if (res.status === 401) {
     onUnauthorized?.()
     throw new Error('Session expirée, merci de vous reconnecter.')
@@ -89,6 +70,10 @@ export const api = {
       body: JSON.stringify({ email, motDePasse }),
       sansSessionExpiree: true,
     }),
+  // Restaure la session au chargement de la page : le cookie httpOnly n'est pas lisible en JS,
+  // il faut demander au serveur qui il reconnaît (voir AuthContext.jsx).
+  getMonSession: () => request('/api/Auth/me', { sansSessionExpiree: true }),
+  logout: () => request('/api/Auth/logout', { method: 'POST' }),
   // Connexion par le visage : email + photo capturée (vérification 1:1 par l'IA).
   loginVisage: (email, photo) => {
     const formData = new FormData()
@@ -105,10 +90,13 @@ export const api = {
 
   getChauffeurDossiers: (search) =>
     request(`/api/ChauffeurDossiers${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+  creerChauffeurDossier: (dossier) => request('/api/ChauffeurDossiers', { method: 'POST', body: JSON.stringify(dossier) }),
 
   getCourses: (search) => request(`/api/Courses${search ? `?search=${encodeURIComponent(search)}` : ''}`),
 
   getClients: (search) => request(`/api/Clients${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+  updateClient: (id, client) => request(`/api/Clients/${id}`, { method: 'PUT', body: JSON.stringify(client) }),
+  creerClient: (client) => request('/api/Clients', { method: 'POST', body: JSON.stringify(client) }),
 
   getContacts: (search) => request(`/api/Contacts${search ? `?search=${encodeURIComponent(search)}` : ''}`),
 
@@ -180,6 +168,7 @@ export const api = {
     return request('/api/Reservations/import', { method: 'POST', body: formData, isFormData: true })
   },
   affecterReservationsAvecIa: () => request('/api/Reservations/affecter-ia', { method: 'POST' }),
+  creerReservation: (payload) => request('/api/Reservations', { method: 'POST', body: JSON.stringify(payload) }),
   updateReservation: (id, { chauffeurFinal, idDossierFinal, valider }) =>
     request(`/api/Reservations/${id}`, {
       method: 'PUT',

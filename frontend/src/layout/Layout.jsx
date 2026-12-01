@@ -133,8 +133,8 @@ function LayoutInner() {
       : []),
   ]
 
-  function onLogout() {
-    logout()
+  async function onLogout() {
+    await logout()
     navigate('/login', { replace: true })
   }
 

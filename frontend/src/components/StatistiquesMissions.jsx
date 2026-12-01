@@ -16,7 +16,7 @@ import {
 } from 'recharts'
 import { api } from '../api'
 import Loader from './Loader'
-import { IconDownload, IconX } from './Icons'
+import { IconDownload, IconMaximize, IconMinimize, IconX } from './Icons'
 import {
   formatMontant,
   formatMontantAxe,
@@ -87,6 +87,7 @@ function StatistiquesMissions({ dateMin, dateMax, categorie = null, vue = 'gener
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [exportEnCours, setExportEnCours] = useState(false)
+  const [agrandi, setAgrandi] = useState(false)
   const panneauRef = useRef(null)
 
   const statuts = categorie?.statuts
@@ -220,8 +221,8 @@ function StatistiquesMissions({ dateMin, dateMax, categorie = null, vue = 'gener
   )
 
   // Vue par jour : beaucoup plus de points sur les courbes, le popup s'agrandit en plein écran
-  // pour que ça reste lisible au lieu d'être tassé dans la largeur habituelle.
-  const pleinEcran = g === 'jour'
+  // pour que ça reste lisible au lieu d'être tassé dans la largeur habituelle (ou si demandé à la main).
+  const pleinEcran = g === 'jour' || agrandi
 
   return createPortal(
     <div
@@ -292,6 +293,16 @@ function StatistiquesMissions({ dateMin, dateMax, categorie = null, vue = 'gener
               {exportEnCours ? 'Export…' : 'Exporter en PDF'}
             </button>
           )}
+          <button
+            type="button"
+            className="stats-fermer"
+            onClick={() => setAgrandi((v) => !v)}
+            disabled={g === 'jour'}
+            aria-label={agrandi ? 'Réduire' : 'Agrandir'}
+            title={g === 'jour' ? 'Déjà en plein écran (vue par jour)' : agrandi ? 'Réduire' : 'Agrandir'}
+          >
+            {agrandi || g === 'jour' ? <IconMinimize width={16} height={16} /> : <IconMaximize width={16} height={16} />}
+          </button>
           {onFermer && (
             <button type="button" className="stats-fermer" onClick={onFermer} aria-label="Fermer les statistiques">
               <IconX width={16} height={16} />

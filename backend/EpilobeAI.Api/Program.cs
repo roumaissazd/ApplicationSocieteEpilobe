@@ -43,6 +43,7 @@ builder.Services.AddScoped<IContactImportService, ContactImportService>();
 builder.Services.AddScoped<IChauffeurDossierImportService, ChauffeurDossierImportService>();
 builder.Services.AddScoped<IMissionImportService, MissionImportService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IAuthCookieService, AuthCookieService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IReservationImportService, ReservationImportService>();
 
@@ -98,6 +99,21 @@ builder.Services
             ValidAudience = jwtSection["Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSection["Key"]!)),
         };
+        // Le token voyage en cookie httpOnly (voir AuthCookieService), plus dans le corps JSON de
+        // connexion. Si le cookie est absent, on ne touche pas à context.Token : le comportement par
+        // défaut (en-tête "Authorization: Bearer ...") reste disponible, utile pour tester l'API
+        // directement (Swagger) sans passer par le frontend.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (context.Request.Cookies.TryGetValue(AuthCookieService.NomCookie, out var token))
+                {
+                    context.Token = token;
+                }
+                return Task.CompletedTask;
+            },
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -108,7 +124,11 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins("http://localhost:5173", "http://localhost:5174")
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              // Nécessaire pour que le navigateur envoie le cookie d'authentification sur ces
+              // origines cross-port (frontend :5173/:5174, backend :7194/:5190) — incompatible avec
+              // un wildcard "*", mais on utilise déjà des origines explicites ci-dessus.
+              .AllowCredentials();
     });
 });
 
