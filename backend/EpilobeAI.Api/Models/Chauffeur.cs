@@ -14,16 +14,16 @@ namespace EpilobeAI.Api.Models
         public string? adr_chauff { get; set; }
         public string? adr_chauff_long { get; set; }
         public string? adr_chauff_lat { get; set; }
-        public int cp_chauff { get; set; }
+        public required int cp_chauff { get; set; }
         public string? ville_chauff { get; set; }
         public string? pays_chauff { get; set; }
-        public int nbh_chauff { get; set; }
-        public int hdispo_chauff { get; set; }
+        public required int nbh_chauff { get; set; }
+        public required int hdispo_chauff { get; set; }
         public string? position_chauff { get; set; }
         public string? pos_chauff_long { get; set; }
         public string? pos_chauff_lat { get; set; }
         public string? type_voiture_chauff { get; set; }
-        public decimal ca_ht_chauff { get; set; }
+        public required decimal ca_ht_chauff { get; set; }
         public string? etat_chauff { get; set; }
 
         public virtual ICollection<Preplanif> Preplanifs { get; set; } = new List<Preplanif>();

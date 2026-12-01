@@ -10,7 +10,7 @@ namespace EpilobeAI.Api.Models
         public int id_contact { get; set; }
 
         // Id de la ligne dans l'export source, utilisé pour ne pas réimporter deux fois la même personne.
-        public int source_id { get; set; }
+        public required int source_id { get; set; }
 
         // Nom du client tel qu'exporté (texte brut, fiable) — id_client est une résolution
         // best-effort par correspondance de nom, peut rester null si aucun client ne correspond.

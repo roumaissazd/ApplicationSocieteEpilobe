@@ -47,7 +47,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --ignore-scripts
 
       - name: Lint
         run: npm run lint
@@ -117,7 +117,7 @@ jobs:
       - name: Couverture frontend
         working-directory: frontend
         run: |
-          npm install
+          npm ci --ignore-scripts
           npm test -- --coverage
 
       - name: Setup Python
