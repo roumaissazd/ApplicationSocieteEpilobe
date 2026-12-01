@@ -89,6 +89,11 @@ jobs:
     name: Analyse SonarCloud
     needs: [backend, frontend, ai-service]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Authentification "secretless" (OIDC) : plus fiable que SONAR_TOKEN, qui se heurtait a un 403
+      # systematique sur l'API SonarCloud (voir commits precedents).
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,7 +111,6 @@ jobs:
       - name: Analyse SonarCloud
         uses: SonarSource/sonarqube-scan-action@v4
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: https://sonarcloud.io
 
   docker-build-push:
