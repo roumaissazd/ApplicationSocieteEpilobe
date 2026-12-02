@@ -53,4 +53,34 @@ describe('ImportCsv', () => {
 
     expect(screen.getByText(/seuls les fichiers \.csv sont acceptés/)).toBeInTheDocument()
   })
+
+  it("affiche l'erreur de l'API quand l'import echoue", async () => {
+    const user = userEvent.setup()
+    api.importerMissionsCsv.mockRejectedValueOnce(new Error('Erreur API (500)'))
+    const { container } = render(
+      <MemoryRouter>
+        <ImportCsv />
+      </MemoryRouter>,
+    )
+
+    const input = container.querySelector('input[type="file"]')
+    await user.upload(input, fichierCsv())
+    await user.click(screen.getByRole('button', { name: /Importer/ }))
+
+    expect(await screen.findByText(/Erreur API \(500\)/)).toBeInTheDocument()
+  })
+
+  it('accepte un fichier depose par glisser-deposer', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ImportCsv />
+      </MemoryRouter>,
+    )
+
+    const zone = container.querySelector('.import-csv-zone')
+    fireEvent.dragOver(zone)
+    fireEvent.drop(zone, { dataTransfer: { files: [fichierCsv('depose.csv')] } })
+
+    expect(screen.getByText('depose.csv')).toBeInTheDocument()
+  })
 })

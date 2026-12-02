@@ -28,7 +28,10 @@ describe('ProfileMenu', () => {
 
     await user.click(screen.getByRole('button', { name: /Alice/ }))
 
-    expect(await screen.findByText('Modifier mon profil')).toBeInTheDocument()
+    const lienModifier = await screen.findByText('Modifier mon profil')
+    expect(lienModifier).toBeInTheDocument()
     expect(api.getMonProfil).toHaveBeenCalled()
+
+    await user.click(lienModifier)
   })
 })
