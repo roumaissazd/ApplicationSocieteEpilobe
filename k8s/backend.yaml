@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+    spec:
+      containers:
+        - name: backend
+          image: epilobeai-backend:local
+          imagePullPolicy: Never
+          ports: [{ containerPort: 8080 }]
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: POSTGRES_PASSWORD }
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres;Port=5432;Database=epilobe;Username=postgres;Password=$(POSTGRES_PASSWORD)"
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: JWT_KEY }
+            - name: AiService__BaseUrl
+              value: "http://ai-service:8001"
+            - name: AiService__ApiKey
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: AI_SERVICE_API_KEY }
+            - name: FaceId__EncryptionKey
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: FACE_ENCRYPTION_KEY }
+            - name: FrontendUrl
+              value: "https://epilobeai.local"
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 12
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector: { app: backend }
+  ports: [{ port: 80, targetPort: 8080 }]

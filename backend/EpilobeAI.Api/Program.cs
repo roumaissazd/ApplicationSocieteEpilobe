@@ -122,7 +122,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendReact", policy =>
     {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:5174")
+        policy.WithOrigins("http://localhost:5173", "http://localhost:5174", "https://epilobeai.local")
               .AllowAnyHeader()
               .AllowAnyMethod()
               // Nécessaire pour que le navigateur envoie le cookie d'authentification sur ces

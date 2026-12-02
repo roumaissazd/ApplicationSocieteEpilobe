@@ -26,6 +26,11 @@ services:
       # Vide par défaut : l'assistant IA (chat) ne fonctionnera pas sans une vraie clé gratuite
       # (https://console.groq.com), à fournir via un .env local — tout le reste de l'app marche sans.
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+    volumes:
+      # Modèle de reconnaissance faciale (~280 Mo, telecharge depuis GitHub au 1er demarrage) :
+      # sans ce volume, un redemarrage/recreation du conteneur perd le fichier et le retelecharge
+      # a chaque fois, avec le risque qu'une coupure reseau fasse replanter le demarrage.
+      - insightface_models:/root/.insightface
     ports:
       - "8001:8001"
 
@@ -45,7 +50,7 @@ services:
       AiService__BaseUrl: http://ai-service:8001
       AiService__ApiKey: ${AI_SERVICE_API_KEY:-dev-ai-service-key}
       FaceId__EncryptionKey: ${FACE_ENCRYPTION_KEY:-BzgLeWiUTcg196a0A852aiOjz5KoXwyG7cBmYHsaPJ0=}
-      FrontendUrl: http://localhost:5173
+      FrontendUrl: http://epilobeai.local
     ports:
       - "7194:8080"
 
@@ -59,7 +64,8 @@ services:
     depends_on:
       - backend
     ports:
-      - "5173:80"
+      - "80:80"
 
 volumes:
   postgres_data:
+  insightface_models:

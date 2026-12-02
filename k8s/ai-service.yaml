@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: insightface-models
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: ai-service }
+  template:
+    metadata:
+      labels: { app: ai-service }
+    spec:
+      containers:
+        - name: ai-service
+          image: epilobeai-ai-service:local
+          imagePullPolicy: Never
+          ports: [{ containerPort: 8001 }]
+          env:
+            - name: AI_SERVICE_API_KEY
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: AI_SERVICE_API_KEY }
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: GROQ_API_KEY }
+          volumeMounts:
+            - name: insightface-models
+              mountPath: /root/.insightface
+          readinessProbe:
+            httpGet: { path: /health, port: 8001 }
+            # Le 1er demarrage telecharge le modele de reconnaissance faciale (~280 Mo) : delai
+            # genereux pour ne pas le couper en pleine recreation du pod (voir volume ci-dessus,
+            # qui evite surtout d'avoir a retelecharger a CHAQUE redemarrage).
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 30
+      volumes:
+        - name: insightface-models
+          persistentVolumeClaim:
+            claimName: insightface-models
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-service
+spec:
+  selector: { app: ai-service }
+  ports: [{ port: 8001, targetPort: 8001 }]

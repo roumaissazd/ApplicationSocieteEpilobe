@@ -1,0 +1,33 @@
+# Deploiement continu vers le Kubernetes LOCAL (Docker Desktop) : tourne sur un self-hosted
+# runner installe sur la machine qui a le cluster, jamais sur les serveurs GitHub (qui n'ont
+# aucun moyen de joindre un cluster local). Volontairement limite a push sur main (jamais
+# pull_request) : le depot est public, et un runner self-hosted qui reagirait a des PR
+# externes laisserait n'importe qui executer du code sur cette machine.
+name: CD (Kubernetes local)
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build les images
+        run: |
+          docker build -t epilobeai-backend:local -f backend/EpilobeAI.Api/Dockerfile backend/EpilobeAI.Api
+          docker build -t epilobeai-ai-service:local ai-service
+          docker build -t epilobeai-frontend:local --build-arg VITE_API_URL=https://epilobeai.local frontend
+
+      - name: Applique les manifestes Kubernetes
+        run: |
+          kubectl apply -f k8s/postgres.yaml -f k8s/ai-service.yaml -f k8s/backend.yaml -f k8s/frontend.yaml -f k8s/ingress.yaml
+
+      - name: Redemarre les deployments avec les nouvelles images
+        run: |
+          kubectl rollout restart deployment/backend deployment/ai-service deployment/frontend
+          kubectl rollout status deployment/backend --timeout=180s
+          kubectl rollout status deployment/frontend --timeout=60s
+          kubectl rollout status deployment/ai-service --timeout=300s
