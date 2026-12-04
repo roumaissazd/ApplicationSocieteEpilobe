@@ -1,5 +1,8 @@
 # Service IA — reconnaissance faciale + planification (versions testées, Python 3.11)
 fastapi==0.162.4
+# fastapi exige seulement opentelemetry-api>=1.44.0 (sans plafond) : sans ce pin, pip peut
+# installer une version plus recente qui casse fastapi.telemetry (get_logger() incompatible).
+opentelemetry-api==1.45.2
 uvicorn[standard]==0.54.0
 python-multipart==0.0.33
 insightface==2.1
