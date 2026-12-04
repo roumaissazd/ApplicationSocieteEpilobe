@@ -119,6 +119,10 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm test -- --coverage
+          # Vitest ecrit des chemins SF: relatifs a frontend/ (ex: src/App.jsx) ; SonarCloud les
+          # resout depuis la racine du repo (sonar.sources=...,frontend/src,...), donc sans ce
+          # prefixe aucun fichier frontend n'est reconnu et tout le module compte comme 0% couvert.
+          sed -i 's#^SF:#SF:frontend/#' coverage/lcov.info
 
       - name: Setup Python
         uses: actions/setup-python@v5
