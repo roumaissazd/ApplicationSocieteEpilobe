@@ -171,4 +171,54 @@ public class PlanificationIaServiceTests
 
         await Assert.ThrowsAsync<PlanificationIaIndisponibleException>(() => service.AffecterAsync());
     }
+
+    [Fact]
+    public async Task AffecterAsync_DossierAvecAdresseEnCache_ConstruitLeCandidatSansGeocoderDeNouveau()
+    {
+        await using var contexte = NouveauContexte();
+        contexte.ChauffeurDossiers.Add(new ChauffeurDossier { nom = "Zidane", prenom = "Karim", adresse = "1 avenue Test", code_postal = "75001", ville = "Paris" });
+        contexte.GeocodeCaches.Add(new GeocodeCache { adresse_normalisee = "1 avenue Test, 75001, Paris", latitude = 48.8, longitude = 2.3, trouve = true });
+        contexte.GeocodeCaches.Add(new GeocodeCache { adresse_normalisee = "12 rue de Paris", latitude = 48.9, longitude = 2.4, trouve = true });
+        contexte.Reservations.Add(NouvelleReservation("Dupont", "Importee", DateTime.UtcNow, "12 rue de Paris"));
+        await contexte.SaveChangesAsync();
+        var http = new HttpFactice();
+        http.Enfile("""{"affectations":[],"kmTotalOptimise":0,"kmTotalNaif":0,"gainPourcentage":0}""");
+        var service = NouveauService(contexte, http);
+
+        var resultat = await service.AffecterAsync();
+
+        Assert.Equal(0, resultat.Nombre);
+    }
+
+    [Fact]
+    public async Task AffecterAsync_DossierSansAdresse_EstIgnorePourLeGeocodage()
+    {
+        await using var contexte = NouveauContexte();
+        contexte.ChauffeurDossiers.Add(new ChauffeurDossier { nom = "Zidane", prenom = "Karim" });
+        contexte.Reservations.Add(NouvelleReservation("Dupont", "Importee", DateTime.UtcNow));
+        await contexte.SaveChangesAsync();
+        var http = new HttpFactice();
+        http.Enfile("""{"affectations":[],"kmTotalOptimise":0,"kmTotalNaif":0,"gainPourcentage":0}""");
+        var service = NouveauService(contexte, http);
+
+        var resultat = await service.AffecterAsync();
+
+        Assert.Equal(0, resultat.Nombre);
+    }
+
+    [Fact]
+    public async Task AffecterAsync_AdresseEnCacheNonTrouvee_NeRetenteJamaisLeGeocodage()
+    {
+        await using var contexte = NouveauContexte();
+        contexte.GeocodeCaches.Add(new GeocodeCache { adresse_normalisee = "Adresse inconnue", trouve = false });
+        contexte.Reservations.Add(NouvelleReservation("Dupont", "Importee", DateTime.UtcNow, "Adresse inconnue"));
+        await contexte.SaveChangesAsync();
+        var http = new HttpFactice();
+        http.Enfile("""{"affectations":[],"kmTotalOptimise":0,"kmTotalNaif":0,"gainPourcentage":0}""");
+        var service = NouveauService(contexte, http);
+
+        var resultat = await service.AffecterAsync();
+
+        Assert.Equal(0, resultat.Nombre);
+    }
 }
