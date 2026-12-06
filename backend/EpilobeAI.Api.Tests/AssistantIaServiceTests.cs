@@ -189,6 +189,64 @@ public class AssistantIaServiceTests
     }
 
     [Fact]
+    public async Task ObtenirContact_TrouveParClient_RenvoieLesCoordonnees()
+    {
+        await using var contexte = NouveauContexte();
+        contexte.Clients.Add(new Client { nom_client = "Martin SARL", email = "contact@martin.fr", tel_fixe = "0200000000" });
+        await contexte.SaveChangesAsync();
+        var http = new HttpFactice();
+        http.Enfile("""{"type":"appel_outil","nomOutil":"obtenir_contact","idAppel":"1","arguments":{"nom":"Martin"}}""");
+        http.Enfile("""{"type":"reponse","texte":"ok"}""");
+        var service = NouveauService(contexte, http);
+
+        await service.DiscuterAsync("Coordonnées de Martin ?", Array.Empty<(string, string)>());
+
+        var requeteEnvoyee = await http.DerniereRequeteAsync();
+        Assert.Contains("contact@martin.fr", requeteEnvoyee);
+        Assert.Contains("\"type\":\"client\"", requeteEnvoyee);
+    }
+
+    [Fact]
+    public async Task ObtenirContact_TrouveParChauffeur_RenvoieLesCoordonneesEtLAdresse()
+    {
+        await using var contexte = NouveauContexte();
+        contexte.ChauffeurDossiers.Add(new ChauffeurDossier
+        {
+            nom = "Zidane", prenom = "Karim", email = "karim@chauffeur.fr", telephone_mobile = "0600000000",
+            adresse = "1 rue Test", code_postal = "75001", ville = "Paris",
+        });
+        await contexte.SaveChangesAsync();
+        var http = new HttpFactice();
+        http.Enfile("""{"type":"appel_outil","nomOutil":"obtenir_contact","idAppel":"1","arguments":{"nom":"Zidane"}}""");
+        http.Enfile("""{"type":"reponse","texte":"ok"}""");
+        var service = NouveauService(contexte, http);
+
+        await service.DiscuterAsync("Coordonnées de Zidane ?", Array.Empty<(string, string)>());
+
+        var requeteEnvoyee = await http.DerniereRequeteAsync();
+        Assert.Contains("\"type\":\"chauffeur\"", requeteEnvoyee);
+        Assert.Contains("1 rue Test, 75001, Paris", requeteEnvoyee);
+    }
+
+    [Fact]
+    public async Task ObtenirContact_AucuneCorrespondance_ProposeDesSuggestions()
+    {
+        await using var contexte = NouveauContexte();
+        contexte.Clients.Add(new Client { nom_client = "Dupont", email = "x@x.fr" });
+        await contexte.SaveChangesAsync();
+        var http = new HttpFactice();
+        http.Enfile("""{"type":"appel_outil","nomOutil":"obtenir_contact","idAppel":"1","arguments":{"nom":"Dupnt"}}""");
+        http.Enfile("""{"type":"reponse","texte":"ok"}""");
+        var service = NouveauService(contexte, http);
+
+        await service.DiscuterAsync("Coordonnées de Dupnt ?", Array.Empty<(string, string)>());
+
+        var requeteEnvoyee = await http.DerniereRequeteAsync();
+        Assert.Contains("\"trouve\":false", requeteEnvoyee);
+        Assert.Contains("Dupont", requeteEnvoyee);
+    }
+
+    [Fact]
     public async Task InterrogerCourses_OperationCompter_CompteMissionsEtReservations()
     {
         await using var contexte = NouveauContexte();

@@ -235,4 +235,45 @@ public class ReservationImportServiceTests
         Assert.Equal(1, await contexte.Reservations.CountAsync());
         Assert.Equal(1, await contexte.Missions.CountAsync());
     }
+
+    [Fact]
+    public async Task ImporterAsync_HeureAvecSecondes_EstParsee()
+    {
+        await using var contexte = NouveauContexte();
+        var service = new ReservationImportService(contexte);
+        var ligne = Ligne("D1", "", "Dupont", Futur(), "Dupont", "09:00:00", "A", "B");
+
+        await service.ImporterAsync(FluxCsv(ligne));
+
+        var reservation = await contexte.Reservations.SingleAsync();
+        Assert.Equal(new TimeOnly(9, 0, 0), reservation.heure_debut);
+    }
+
+    [Fact]
+    public async Task ImporterAsync_ChampEntreGuillemetsAvecPointVirgule_EstLuCommeUnSeulChamp()
+    {
+        await using var contexte = NouveauContexte();
+        var service = new ReservationImportService(contexte);
+        var ligne = Ligne("D1", "", "\"Dupont; Jean\"", Futur(), "\"Dupont\"\"s\"\" famille\"", "09:00", "A", "B");
+
+        var resultat = await service.ImporterAsync(FluxCsv(ligne));
+
+        Assert.Equal(1, resultat.Ajoutees);
+        var reservation = await contexte.Reservations.SingleAsync();
+        Assert.Equal("Dupont; Jean", reservation.nom_client);
+        Assert.Equal("Dupont\"s\" famille", reservation.passagers);
+    }
+
+    [Fact]
+    public async Task ImporterAsync_FinDeLigneCRLF_EstAcceptee()
+    {
+        await using var contexte = NouveauContexte();
+        var service = new ReservationImportService(contexte);
+        var ligne = Ligne("D1", "", "Dupont", Futur(), "Dupont", "09:00", "A", "B");
+        var contenu = Entetes + "\r\n" + ligne + "\r\n";
+
+        var resultat = await service.ImporterAsync(new MemoryStream(Encoding.UTF8.GetBytes(contenu)));
+
+        Assert.Equal(1, resultat.Ajoutees);
+    }
 }
