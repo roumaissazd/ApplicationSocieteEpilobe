@@ -17,4 +17,10 @@ describe('formaterTaille', () => {
     expect(formaterTaille(1536)).toBe('1,5 Ko')
     expect(formaterTaille(70 * 1024 * 1024)).toBe('70,0 Mo')
   })
+
+  it('renvoie une chaine vide pour une taille invalide', () => {
+    expect(formaterTaille(NaN)).toBe('')
+    expect(formaterTaille(Infinity)).toBe('')
+    expect(formaterTaille(-5)).toBe('')
+  })
 })

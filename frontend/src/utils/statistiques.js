@@ -33,10 +33,11 @@ export const formatMontant = (n) =>
 
 // Montant compact pour l'axe : 157 661 → « 158 k€ », 1 234 567 → « 1,2 M€ ».
 export function formatMontantAxe(n) {
-  const valeur = Math.abs(n ?? 0)
-  if (valeur >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')} M€`
-  if (valeur >= 1_000) return `${Math.round(n / 1_000)} k€`
-  return `${Math.round(n)} €`
+  const montant = n ?? 0
+  const valeur = Math.abs(montant)
+  if (valeur >= 1_000_000) return `${(montant / 1_000_000).toFixed(1).replace('.', ',')} M€`
+  if (valeur >= 1_000) return `${Math.round(montant / 1_000)} k€`
+  return `${Math.round(montant)} €`
 }
 
 // Tronque un libellé trop long (noms de clients) avec « … ».

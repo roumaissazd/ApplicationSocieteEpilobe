@@ -83,6 +83,23 @@ describe('AuthProvider', () => {
     expect(api.logout).toHaveBeenCalled()
   })
 
+  it('logout() reussit et vide auth', async () => {
+    const user = userEvent.setup()
+    api.getMonSession.mockResolvedValueOnce({ nom: 'Alice', email: 'a@example.com', role: 'Admin' })
+    api.logout.mockResolvedValueOnce(undefined)
+    render(
+      <AuthProvider>
+        <Consommateur />
+      </AuthProvider>,
+    )
+    expect(await screen.findByTestId('etat')).toHaveTextContent('connecte:Alice')
+
+    await user.click(screen.getByRole('button', { name: 'logout' }))
+
+    expect(await screen.findByTestId('etat')).toHaveTextContent('deconnecte')
+    expect(api.logout).toHaveBeenCalled()
+  })
+
   it('useAuth hors AuthProvider leve une erreur explicite', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
 

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AjouterReservationPopup from './AjouterReservationPopup'
 import { api } from '../api'
@@ -7,6 +7,8 @@ import { api } from '../api'
 vi.mock('../api', () => ({ api: { creerReservation: vi.fn() } }))
 
 describe('AjouterReservationPopup', () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('desactive le bouton Ajouter tant que le client ou la date manque', async () => {
     const user = userEvent.setup()
     render(<AjouterReservationPopup jourParDefaut="" onFermer={() => {}} onCreee={() => {}} />)
@@ -56,5 +58,25 @@ describe('AjouterReservationPopup', () => {
 
     expect(await screen.findByText('Erreur API (500)')).toBeInTheDocument()
     expect(onCreee).not.toHaveBeenCalled()
+  })
+
+  it('ignore une soumission du formulaire sans client ni date', () => {
+    render(<AjouterReservationPopup jourParDefaut="" onFermer={() => {}} onCreee={() => {}} />)
+
+    fireEvent.submit(document.querySelector('form'))
+
+    expect(api.creerReservation).not.toHaveBeenCalled()
+  })
+
+  it("ferme au clic sur l'overlay mais pas au clic dans le formulaire", async () => {
+    const user = userEvent.setup()
+    const onFermer = vi.fn()
+    render(<AjouterReservationPopup jourParDefaut="2026-12-01" onFermer={onFermer} onCreee={() => {}} />)
+
+    await user.click(screen.getByText('Ajouter une réservation'))
+    expect(onFermer).not.toHaveBeenCalled()
+
+    fireEvent.mouseDown(document.querySelector('.ajout-overlay'))
+    expect(onFermer).toHaveBeenCalled()
   })
 })

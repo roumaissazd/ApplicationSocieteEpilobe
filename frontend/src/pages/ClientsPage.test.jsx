@@ -146,6 +146,22 @@ describe('ClientsPage', () => {
     expect(screen.getByText('Modifié')).toBeInTheDocument()
   })
 
+  it('ne modifie que le client cible et laisse les autres inchanges', async () => {
+    const user = userEvent.setup()
+    api.getClients.mockResolvedValueOnce([
+      client({ id_client: 1, nom_client: 'ACME' }),
+      client({ id_client: 2, nom_client: 'Autre Client' }),
+    ])
+    afficher()
+    await screen.findByText('ACME')
+
+    await user.click(screen.getAllByRole('button', { name: 'Modifier' })[0])
+    await user.click(screen.getByRole('button', { name: 'confirmer-modif' }))
+
+    expect(screen.getByText('Modifié')).toBeInTheDocument()
+    expect(screen.getByText('Autre Client')).toBeInTheDocument()
+  })
+
   it('ferme le popup de modification sans modifier', async () => {
     const user = userEvent.setup()
     api.getClients.mockResolvedValueOnce([client()])

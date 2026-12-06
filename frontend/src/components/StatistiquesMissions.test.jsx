@@ -124,6 +124,26 @@ describe('StatistiquesMissions', () => {
     expect(screen.getByText('Répartition par statut')).toBeInTheDocument()
   })
 
+  it('affiche aucune mission sur la période pour une catégorie sans historique', async () => {
+    api.getMissionsStatistiques.mockResolvedValueOnce(
+      statsDeBase({
+        total: 0,
+        totalPeriode: 0,
+        evolution: [],
+        parJourSemaine: [],
+        parHeure: [],
+      }),
+    )
+    render(
+      <StatistiquesMissions
+        categorie={{ label: 'Urgentes', couleur: '#111', statuts: ['Urgent', 'Tres urgent'] }}
+        onFermer={() => {}}
+      />,
+    )
+
+    expect(await screen.findByText('aucune mission sur la période')).toBeInTheDocument()
+  })
+
   it('masque le chiffre d affaires pour une catégorie sans CA', async () => {
     api.getMissionsStatistiques.mockResolvedValueOnce(
       statsDeBase({

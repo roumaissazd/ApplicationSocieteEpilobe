@@ -143,6 +143,22 @@ describe('PrevisionDemande', () => {
     expect(screen.getByText(/20 missions prédites/)).toBeInTheDocument()
   })
 
+  it('affiche la barre Réel pour un jour déjà observé', async () => {
+    const user = userEvent.setup()
+    api.getPrevisionDemande.mockResolvedValueOnce({
+      previsions: [{ date: '2026-01-20', predit: 12 }],
+      validation: [{ date: '2026-01-10', predit: 8, reel: 9, base: 7 }],
+      precisionPourcentage: 87.4,
+    })
+    render(<PrevisionDemande onFermer={() => {}} />)
+    await screen.findByText('Prédiction IA du nombre de courses')
+
+    await user.click(screen.getByRole('button', { name: '10', pressed: false }))
+
+    expect(screen.getByText('Réel')).toBeInTheDocument()
+    expect(screen.getByText(/9 réellement observées/)).toBeInTheDocument()
+  })
+
   it('n affiche pas de calendrier quand il n y a aucune donnée', async () => {
     api.getPrevisionDemande.mockResolvedValueOnce({ previsions: [], validation: [], precisionPourcentage: 90 })
     render(<PrevisionDemande onFermer={() => {}} />)

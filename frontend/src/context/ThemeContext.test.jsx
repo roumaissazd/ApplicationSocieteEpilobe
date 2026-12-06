@@ -70,6 +70,12 @@ describe('ThemeProvider', () => {
     })
 
     expect(screen.getByTestId('theme')).toHaveTextContent('dark')
+
+    act(() => {
+      listeners.forEach((cb) => cb({ matches: false }))
+    })
+
+    expect(screen.getByTestId('theme')).toHaveTextContent('light')
   })
 
   it('ignore une erreur de lecture du theme sauvegarde', () => {
@@ -104,6 +110,50 @@ describe('ThemeProvider', () => {
 
     expect(screen.getByTestId('theme')).toHaveTextContent('dark')
     spy.mockRestore()
+  })
+
+  it('suit un systeme sombre par defaut quand rien n est sauvegarde', () => {
+    stubMatchMedia(true)
+    render(
+      <ThemeProvider>
+        <Consommateur />
+      </ThemeProvider>,
+    )
+    expect(screen.getByTestId('theme')).toHaveTextContent('dark')
+  })
+
+  it('ignore un changement systeme quand un theme est deja sauvegarde', () => {
+    localStorage.setItem('epilobe-theme', 'dark')
+    const listeners = stubMatchMedia(false)
+    render(
+      <ThemeProvider>
+        <Consommateur />
+      </ThemeProvider>,
+    )
+    expect(screen.getByTestId('theme')).toHaveTextContent('dark')
+
+    act(() => {
+      listeners.forEach((cb) => cb({ matches: false }))
+    })
+
+    expect(screen.getByTestId('theme')).toHaveTextContent('dark')
+  })
+
+  it('bascule de sombre vers clair', async () => {
+    localStorage.setItem('epilobe-theme', 'dark')
+    stubMatchMedia(false)
+    const user = userEvent.setup()
+    render(
+      <ThemeProvider>
+        <Consommateur />
+      </ThemeProvider>,
+    )
+    expect(screen.getByTestId('theme')).toHaveTextContent('dark')
+
+    await user.click(screen.getByRole('button', { name: 'basculer' }))
+
+    expect(screen.getByTestId('theme')).toHaveTextContent('light')
+    expect(localStorage.getItem('epilobe-theme')).toBe('light')
   })
 
   it('useTheme hors ThemeProvider leve une erreur explicite', () => {

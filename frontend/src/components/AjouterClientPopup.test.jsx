@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AjouterClientPopup from './AjouterClientPopup'
 import { api } from '../api'
@@ -7,6 +7,8 @@ import { api } from '../api'
 vi.mock('../api', () => ({ api: { creerClient: vi.fn() } }))
 
 describe('AjouterClientPopup', () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('desactive le bouton Ajouter tant que le nom manque', async () => {
     const user = userEvent.setup()
     render(<AjouterClientPopup onFermer={() => {}} onCree={() => {}} />)
@@ -42,5 +44,25 @@ describe('AjouterClientPopup', () => {
 
     expect(await screen.findByText('Erreur API (500)')).toBeInTheDocument()
     expect(onCree).not.toHaveBeenCalled()
+  })
+
+  it('ignore une soumission du formulaire sans nom', () => {
+    render(<AjouterClientPopup onFermer={() => {}} onCree={() => {}} />)
+
+    fireEvent.submit(document.querySelector('form'))
+
+    expect(api.creerClient).not.toHaveBeenCalled()
+  })
+
+  it("ferme au clic sur l'overlay mais pas au clic dans le formulaire", async () => {
+    const user = userEvent.setup()
+    const onFermer = vi.fn()
+    render(<AjouterClientPopup onFermer={onFermer} onCree={() => {}} />)
+
+    await user.click(screen.getByText('Ajouter un client'))
+    expect(onFermer).not.toHaveBeenCalled()
+
+    fireEvent.mouseDown(document.querySelector('.ajout-client-overlay'))
+    expect(onFermer).toHaveBeenCalled()
   })
 })

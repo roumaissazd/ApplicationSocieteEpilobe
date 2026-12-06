@@ -134,6 +134,35 @@ describe('GuideEnrolement', () => {
     expect(onChange).toHaveBeenCalled()
   })
 
+  it('ignore la fin du compte a rebours si le composant est demonte', async () => {
+    const capturerMock = vi.fn().mockResolvedValue(new File(['x'], 'visage.jpg', { type: 'image/jpeg' }))
+    useCamera.mockReturnValue(camaraDeBase({ capturer: capturerMock }))
+    const { unmount } = render(<GuideEnrolement {...proprietesDeBase({ consentement: true })} />)
+    fireEvent.click(screen.getByRole('button', { name: /Commencer/ }))
+    await screen.findByText('Étape 1 sur 5')
+
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: /Je suis prêt/ }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+
+    unmount()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(capturerMock).not.toHaveBeenCalled()
+  })
+
+  it('affiche l erreur caméra pendant les etapes', async () => {
+    useCamera.mockReturnValue(camaraDeBase({ erreur: 'Caméra indisponible' }))
+    await demarrer({ consentement: true })
+    await screen.findByText('Étape 1 sur 5')
+
+    expect(screen.getByText('Caméra indisponible')).toBeInTheDocument()
+  })
+
   it('affiche une fleche pour une etape directionnelle', async () => {
     await demarrer({ consentement: true, photos: [{ id: 1, pose: 'face' }] })
 

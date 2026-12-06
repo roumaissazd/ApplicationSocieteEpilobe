@@ -121,7 +121,10 @@ describe('ChauffeursPage', () => {
 
   it('ajoute une colonne masquee par defaut via le selecteur de colonnes', async () => {
     const user = userEvent.setup()
-    api.getChauffeurDossiers.mockResolvedValueOnce([dossier()])
+    api.getChauffeurDossiers.mockResolvedValueOnce([
+      dossier(),
+      dossier({ id_dossier: 2, nom: 'Autre', collaboration_en_cours: 'Désactivé' }),
+    ])
     afficher()
     await screen.findByText(/Jean Dupont/)
 
@@ -129,6 +132,8 @@ describe('ChauffeursPage', () => {
     await user.click(within(screen.getByRole('menu')).getByLabelText('Statut'))
 
     expect(screen.getByRole('columnheader', { name: 'Statut' })).toBeInTheDocument()
+    expect(screen.getByText('Activé', { selector: '.badge-success' })).toBeInTheDocument()
+    expect(screen.getByText('Désactivé', { selector: '.badge-secondary' })).toBeInTheDocument()
   })
 
   it('ouvre le popup d ajout et ajoute le chauffeur cree en tete de liste', async () => {

@@ -55,6 +55,14 @@ describe('filtrerChauffeurs', () => {
   it('combine plusieurs filtres (ET)', () => {
     expect(ids(filtrerChauffeurs(dossiers, { ...FILTRES_VIDES, statut: 'Désactivé', partenaire: 'UBER PARIS' }))).toEqual([3])
   })
+
+  it('traite les champs manquants comme vides', () => {
+    const incomplet = [{ id: 4 }]
+    expect(ids(filtrerChauffeurs(incomplet, { ...FILTRES_VIDES, statut: 'Activé' }))).toEqual([])
+    expect(ids(filtrerChauffeurs(incomplet, { ...FILTRES_VIDES, partenaire: 'INTERNE' }))).toEqual([])
+    expect(ids(filtrerChauffeurs(incomplet, { ...FILTRES_VIDES, visualimo: 'Oui' }))).toEqual([])
+    expect(ids(filtrerChauffeurs(incomplet, { ...FILTRES_VIDES, contrat: CONTRAT_NON_RENSEIGNE }))).toEqual([4])
+  })
 })
 
 describe('nombreFiltresActifs', () => {
@@ -68,5 +76,9 @@ describe('valeursDistinctes', () => {
   it('renvoie les valeurs non vides, uniques et triées', () => {
     expect(valeursDistinctes(dossiers, 'partenaire')).toEqual(['INTERNE', 'UBER PARIS'])
     expect(valeursDistinctes(dossiers, 'type_contrat')).toEqual(['CDD', 'CDI'])
+  })
+
+  it('ignore les champs manquants', () => {
+    expect(valeursDistinctes([{ id: 5 }, { id: 6, partenaire: 'INTERNE' }], 'partenaire')).toEqual(['INTERNE'])
   })
 })

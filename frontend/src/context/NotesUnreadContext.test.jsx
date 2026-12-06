@@ -86,6 +86,63 @@ describe('NotesUnreadProvider', () => {
     expect(screen.getByTestId('non-lus')).toHaveTextContent('5')
   })
 
+  it('met a jour le compteur meme si la lecture du son echoue (API absente)', async () => {
+    vi.useFakeTimers()
+    expect(window.AudioContext).toBeUndefined()
+    api.getNotesCompteur.mockResolvedValueOnce({ nonLus: 2 }).mockResolvedValueOnce({ nonLus: 5 })
+
+    render(
+      <NotesUnreadProvider>
+        <Consommateur />
+      </NotesUnreadProvider>,
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(screen.getByTestId('non-lus')).toHaveTextContent('2')
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8000)
+    })
+    expect(screen.getByTestId('non-lus')).toHaveTextContent('5')
+  })
+
+  it('ne joue pas de son quand le compteur ne fait que baisser', async () => {
+    vi.useFakeTimers()
+    api.getNotesCompteur.mockResolvedValueOnce({ nonLus: 5 }).mockResolvedValueOnce({ nonLus: 3 })
+
+    render(
+      <NotesUnreadProvider>
+        <Consommateur />
+      </NotesUnreadProvider>,
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(screen.getByTestId('non-lus')).toHaveTextContent('5')
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8000)
+    })
+    expect(screen.getByTestId('non-lus')).toHaveTextContent('3')
+  })
+
+  it("ignore une reponse qui arrive apres le demontage", async () => {
+    let resoudre
+    api.getNotesCompteur.mockReturnValueOnce(new Promise((resolve) => { resoudre = resolve }))
+    const { unmount } = render(
+      <NotesUnreadProvider>
+        <Consommateur />
+      </NotesUnreadProvider>,
+    )
+
+    unmount()
+    await act(async () => {
+      resoudre({ nonLus: 7 })
+      await Promise.resolve()
+    })
+  })
+
   it('ignore silencieusement un echec de chargement du compteur', async () => {
     api.getNotesCompteur.mockRejectedValue(new Error('reseau'))
     render(

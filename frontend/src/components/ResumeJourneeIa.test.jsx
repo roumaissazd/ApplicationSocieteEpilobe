@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ResumeJourneeIa from './ResumeJourneeIa'
 import { api } from '../api'
@@ -46,5 +46,48 @@ describe('ResumeJourneeIa', () => {
     await user.click(screen.getByRole('button', { name: /Générer le résumé/ }))
 
     expect(screen.getByText('Service indisponible')).toBeTruthy()
+  })
+
+  it('ne pose pas de borne max sans dateMax', () => {
+    render(<ResumeJourneeIa dateMin="2023-01-01" dateMax="" />)
+
+    expect(screen.getByLabelText('Journée')).not.toHaveAttribute('max')
+  })
+
+  it('affiche l’erreur si l’envoi par e-mail échoue', async () => {
+    const user = userEvent.setup()
+    api.genererResumeJournee.mockResolvedValueOnce(resume)
+    api.envoyerResumeJournee.mockRejectedValueOnce(new Error('Envoi impossible'))
+    render(<ResumeJourneeIa dateMin="2023-01-01" dateMax="2026-12-03" />)
+    await user.click(screen.getByRole('button', { name: /Générer le résumé/ }))
+
+    await user.click(screen.getByRole('button', { name: /Envoyer par e-mail/ }))
+
+    expect(screen.getByText('Envoi impossible')).toBeTruthy()
+  })
+
+  it('réinitialise le résumé quand la date change', async () => {
+    const user = userEvent.setup()
+    api.genererResumeJournee.mockResolvedValueOnce(resume)
+    render(<ResumeJourneeIa dateMin="2023-01-01" dateMax="2026-12-03" />)
+    await user.click(screen.getByRole('button', { name: /Générer le résumé/ }))
+    expect(screen.getByText('210 courses étaient prévues ce jeudi.')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Journée'), { target: { value: '2026-11-20' } })
+
+    expect(screen.queryByText('210 courses étaient prévues ce jeudi.')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Envoyer par e-mail/ })).toBeNull()
+  })
+
+  it('affiche une note quand l IA est indisponible mais qu il y a des courses', async () => {
+    const user = userEvent.setup()
+    api.genererResumeJournee.mockResolvedValueOnce({ ...resume, texteIa: false })
+    render(<ResumeJourneeIa dateMin="2023-01-01" dateMax="2026-12-03" />)
+
+    await user.click(screen.getByRole('button', { name: /Générer le résumé/ }))
+
+    expect(
+      screen.getByText('IA indisponible : résumé automatique à partir des mêmes chiffres.'),
+    ).toBeTruthy()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMontantAxe, libellePeriode, libellePeriodeLong, tronquer } from './statistiques'
+import { formatMontant, formatMontantAxe, formatNombre, libellePeriode, libellePeriodeLong, tronquer } from './statistiques'
 
 describe('libellePeriode', () => {
   it('formate un mois', () => {
@@ -24,6 +24,22 @@ describe('formatMontantAxe', () => {
     expect(formatMontantAxe(950)).toBe('950 €')
     expect(formatMontantAxe(157661)).toBe('158 k€')
     expect(formatMontantAxe(1234567)).toBe('1,2 M€')
+  })
+
+  it('traite l absence de valeur comme 0', () => {
+    expect(formatMontantAxe(undefined)).toBe(formatMontantAxe(0))
+  })
+})
+
+describe('formatNombre', () => {
+  it('traite l absence de valeur comme 0', () => {
+    expect(formatNombre(undefined)).toBe(formatNombre(0))
+  })
+})
+
+describe('formatMontant', () => {
+  it('traite l absence de valeur comme 0', () => {
+    expect(formatMontant(undefined)).toBe(formatMontant(0))
   })
 })
 

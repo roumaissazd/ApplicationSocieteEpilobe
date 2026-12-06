@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ModifierClientPopup from './ModifierClientPopup'
 import { api } from '../api'
@@ -20,6 +20,8 @@ const CLIENT = {
 }
 
 describe('ModifierClientPopup', () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('pre-remplit le formulaire avec les valeurs du client', () => {
     render(<ModifierClientPopup client={CLIENT} onFermer={() => {}} onModifie={() => {}} />)
 
@@ -50,5 +52,31 @@ describe('ModifierClientPopup', () => {
 
     expect(await screen.findByText('Erreur API (500)')).toBeInTheDocument()
     expect(onModifie).not.toHaveBeenCalled()
+  })
+
+  it('pre-remplit un nom vide quand le client n en a pas', () => {
+    render(<ModifierClientPopup client={{ ...CLIENT, nom_client: '' }} onFermer={() => {}} onModifie={() => {}} />)
+
+    expect(screen.getByLabelText('Nom *')).toHaveValue('')
+  })
+
+  it('ignore une soumission du formulaire sans nom', () => {
+    render(<ModifierClientPopup client={{ ...CLIENT, nom_client: '' }} onFermer={() => {}} onModifie={() => {}} />)
+
+    fireEvent.submit(document.querySelector('form'))
+
+    expect(api.updateClient).not.toHaveBeenCalled()
+  })
+
+  it("ferme au clic sur l'overlay mais pas au clic dans le formulaire", async () => {
+    const user = userEvent.setup()
+    const onFermer = vi.fn()
+    render(<ModifierClientPopup client={CLIENT} onFermer={onFermer} onModifie={() => {}} />)
+
+    await user.click(screen.getByText('Modifier le client'))
+    expect(onFermer).not.toHaveBeenCalled()
+
+    fireEvent.mouseDown(document.querySelector('.modif-client-overlay'))
+    expect(onFermer).toHaveBeenCalled()
   })
 })

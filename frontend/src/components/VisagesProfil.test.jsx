@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import VisagesProfil from './VisagesProfil'
 import { api } from '../api'
@@ -100,12 +100,34 @@ describe('VisagesProfil', () => {
     expect(await screen.findByRole('button', { name: 'Configurer Face ID pas à pas' })).toBeInTheDocument()
   })
 
+  it('affiche le libellé brut pour une pose inconnue', async () => {
+    api.getVisages.mockResolvedValueOnce({ photos: [{ id: 1, pose: 'inconnue' }], maximum: 5, minimum: 3, faceIdActif: false })
+    api.getVisageImage.mockResolvedValue(new Blob(['x']))
+    render(<VisagesProfil />)
+
+    expect(await screen.findByText('inconnue')).toBeInTheDocument()
+  })
+
   it('propose de refaire l enrôlement guidé quand une photo a une pose', async () => {
     api.getVisages.mockResolvedValueOnce({ photos: [{ id: 1, pose: 'face' }], maximum: 5, minimum: 3, faceIdActif: false })
     api.getVisageImage.mockResolvedValue(new Blob(['x']))
     render(<VisagesProfil />)
 
     expect(await screen.findByRole('button', { name: 'Refaire l’enregistrement guidé' })).toBeInTheDocument()
+  })
+
+  it("ignore une image de miniature qui arrive apres le demontage", async () => {
+    let resoudre
+    api.getVisages.mockResolvedValueOnce({ photos: [{ id: 1, pose: null }], maximum: 5, minimum: 3, faceIdActif: false })
+    api.getVisageImage.mockReturnValueOnce(new Promise((resolve) => { resoudre = resolve }))
+    const { unmount } = render(<VisagesProfil />)
+    await screen.findByText('Face ID non activé.')
+
+    unmount()
+    await act(async () => {
+      resoudre(new Blob(['x']))
+      await Promise.resolve()
+    })
   })
 
   it('supprime une photo au clic sur la corbeille', async () => {
@@ -122,6 +144,19 @@ describe('VisagesProfil', () => {
 
     expect(api.supprimerVisage).toHaveBeenCalledWith(42)
     expect(api.getVisages).toHaveBeenCalledTimes(2)
+  })
+
+  it('affiche une erreur quand la suppression d une photo échoue', async () => {
+    const user = userEvent.setup()
+    api.getVisages.mockResolvedValue({ photos: [{ id: 42, pose: null }], maximum: 5, minimum: 3, faceIdActif: false })
+    api.getVisageImage.mockResolvedValue(new Blob(['x']))
+    api.supprimerVisage.mockRejectedValueOnce(new Error('echec suppression photo'))
+    render(<VisagesProfil />)
+    await screen.findByText('Face ID non activé.')
+
+    await user.click(screen.getByLabelText('Supprimer cette photo'))
+
+    expect(await screen.findByText('echec suppression photo')).toBeInTheDocument()
   })
 
   it('ne supprime pas tout si la confirmation est annulée', async () => {
@@ -149,6 +184,32 @@ describe('VisagesProfil', () => {
     await user.click(screen.getByText('Supprimer toutes mes photos'))
 
     expect(api.supprimerTousVisages).toHaveBeenCalled()
+  })
+
+  it('affiche une erreur quand la suppression de toutes les photos échoue', async () => {
+    const user = userEvent.setup()
+    window.confirm = vi.fn(() => true)
+    api.getVisages.mockResolvedValue({ photos: [{ id: 1, pose: null }], maximum: 5, minimum: 3, faceIdActif: false })
+    api.getVisageImage.mockResolvedValue(new Blob(['x']))
+    api.supprimerTousVisages.mockRejectedValueOnce(new Error('echec suppression totale'))
+    render(<VisagesProfil />)
+    await screen.findByText('Face ID non activé.')
+
+    await user.click(screen.getByText('Supprimer toutes mes photos'))
+
+    expect(await screen.findByText('echec suppression totale')).toBeInTheDocument()
+  })
+
+  it('ouvre le guide d enrôlement et masque le reste du panneau', async () => {
+    const user = userEvent.setup()
+    api.getVisages.mockResolvedValueOnce({ photos: [], maximum: 5, minimum: 3, faceIdActif: false })
+    render(<VisagesProfil />)
+    await screen.findByText('Face ID non activé.')
+
+    await user.click(screen.getByRole('button', { name: 'Configurer Face ID pas à pas' }))
+
+    expect(await screen.findByRole('button', { name: /Commencer/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Utiliser la caméra/ })).not.toBeInTheDocument()
   })
 
   it('refuse d envoyer une photo sans consentement', async () => {
@@ -179,6 +240,21 @@ describe('VisagesProfil', () => {
     fireEvent.change(input, { target: { files: [fichier] } })
 
     await vi.waitFor(() => expect(api.ajouterVisage).toHaveBeenCalledWith(fichier, true))
+  })
+
+  it('affiche une erreur quand l envoi d une photo échoue', async () => {
+    const user = userEvent.setup()
+    api.getVisages.mockResolvedValueOnce({ photos: [], maximum: 5, minimum: 3, faceIdActif: false })
+    api.ajouterVisage.mockRejectedValueOnce(new Error('echec envoi photo'))
+    render(<VisagesProfil />)
+    await screen.findByText('Face ID non activé.')
+
+    await user.click(screen.getByRole('checkbox'))
+    const input = document.querySelector('input[type="file"]')
+    const fichier = new File(['x'], 'photo.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [fichier] } })
+
+    expect(await screen.findByText('echec envoi photo')).toBeInTheDocument()
   })
 
   it('désactive la caméra et affiche la limite atteinte', async () => {
@@ -260,5 +336,26 @@ describe('VisagesProfil', () => {
 
     expect(capturerMock).toHaveBeenCalled()
     await vi.waitFor(() => expect(api.ajouterVisage).toHaveBeenCalledWith(expect.anything(), true))
+  })
+
+  it("affiche l'état d'analyse pendant l'envoi de la capture", async () => {
+    const user = userEvent.setup()
+    const capturerMock = vi.fn().mockResolvedValue(new File(['x'], 'visage.jpg', { type: 'image/jpeg' }))
+    useCamera.mockReturnValue(camaraDeBase({ ouverte: true, capturer: capturerMock }))
+    api.getVisages
+      .mockResolvedValueOnce({ photos: [], maximum: 5, minimum: 3, faceIdActif: false })
+      .mockResolvedValueOnce({ photos: [], maximum: 5, minimum: 3, faceIdActif: false })
+    let resoudre
+    api.ajouterVisage.mockReturnValueOnce(new Promise((resolve) => { resoudre = resolve }))
+    render(<VisagesProfil />)
+    await screen.findByText('Face ID non activé.')
+
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: /Capturer/ }))
+
+    expect(await screen.findByRole('button', { name: /Analyse par l’IA…/ })).toBeInTheDocument()
+
+    resoudre({})
+    await screen.findByRole('button', { name: /Capturer/ })
   })
 })

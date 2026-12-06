@@ -83,6 +83,16 @@ describe('AssistantBubble', () => {
     expect(api.discuterAssistant).toHaveBeenCalledWith('Bonjour')
   })
 
+  it("n'envoie rien avec la touche Entree quand le message est vide", async () => {
+    const user = userEvent.setup()
+    await ouvrirPanneau(user)
+    const zone = screen.getByPlaceholderText('Posez une question...')
+
+    fireEvent.keyDown(zone, { key: 'Enter', shiftKey: false })
+
+    expect(api.discuterAssistant).not.toHaveBeenCalled()
+  })
+
   it('envoie avec la touche Entree mais pas avec Maj+Entree', async () => {
     const user = userEvent.setup()
     await ouvrirPanneau(user)
