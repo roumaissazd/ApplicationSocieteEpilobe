@@ -8,7 +8,7 @@ function PendingApprovalPage() {
     <div className="auth-shell">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="auth-brand-mark">E</span>
+          <img className="auth-brand-mark" src="/logo-epilobe.png" alt="EPILOBE" />
           <div>
             <div className="auth-brand-text">EpilobeAI</div>
             <div className="auth-brand-sub">Transport adapté</div>
@@ -18,15 +18,15 @@ function PendingApprovalPage() {
         <div className="auth-title">Compte en attente</div>
         <div className="auth-subtitle">
           Bonjour {auth?.nom}, ton compte a bien été créé mais n'a pas encore de rôle. Un administrateur doit
-          t'attribuer un accès (Planificateur ou Visiteur) avant que tu puisses utiliser l'application.
+          t'attribuer un accès (Planificateur ou Administrateur) avant que tu puisses utiliser l'application.
         </div>
 
         <div className="alert alert-info">
-          Une fois ton rôle attribué, déconnecte-toi puis reconnecte-toi pour qu'il s'applique.
+          Une fois ton rôle attribué, reconnecte-toi pour accéder à l'application.
         </div>
 
-        <button type="button" className="btn btn-secondary auth-submit" onClick={logout}>
-          Déconnexion
+        <button type="button" className="btn btn-primary auth-submit" onClick={logout}>
+          OK
         </button>
       </div>
     </div>

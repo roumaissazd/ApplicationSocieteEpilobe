@@ -8,7 +8,7 @@ namespace EpilobeAI.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin,Planificateur,Visiteur")]
+    [Authorize(Roles = "Admin,Planificateur")]
     public class PlanifsController : ControllerBase
     {
         private readonly AppDbContext _context;

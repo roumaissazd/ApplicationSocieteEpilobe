@@ -4,12 +4,11 @@ import { usePageSearch } from '../context/SearchContext'
 import Loader from '../components/Loader'
 import { PASSWORD_MESSAGE, estMotDePasseValide } from '../utils/passwordPolicy'
 
-const ROLES = ['EnAttente', 'Visiteur', 'Planificateur', 'Admin']
+const ROLES = ['EnAttente', 'Planificateur', 'Admin']
 
 const ROLE_LABELS = {
   Admin: 'Admin',
   Planificateur: 'Planificateur',
-  Visiteur: 'Visiteur',
   EnAttente: 'En attente',
 }
 
@@ -24,6 +23,8 @@ function UsersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  // Rôle choisi pour chaque compte en attente avant de cliquer sur « Accepter » (Planificateur par défaut).
+  const [rolesChoisis, setRolesChoisis] = useState({})
 
   function charger() {
     setLoading(true)
@@ -49,8 +50,8 @@ function UsersPage() {
     }
   }
 
-  async function onDelete(user) {
-    if (!confirm(`Supprimer le compte de ${user.nom} ?`)) return
+  async function onDelete(user, message = `Supprimer le compte de ${user.nom} ?`) {
+    if (!confirm(message)) return
     setBusyId(user.idUtilisateur)
     setError(null)
     try {
@@ -114,7 +115,8 @@ function UsersPage() {
                       <th>Nom</th>
                       <th>Email</th>
                       <th>Créé le</th>
-                      <th>Attribuer un rôle</th>
+                      <th>Rôle</th>
+                      <th>Décision</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -126,15 +128,34 @@ function UsersPage() {
                         <td>
                           <select
                             className="form-select"
-                            value=""
+                            aria-label={`Rôle de ${u.nom}`}
+                            value={rolesChoisis[u.idUtilisateur] ?? 'Planificateur'}
                             disabled={busyId === u.idUtilisateur}
-                            onChange={(e) => e.target.value && onRoleChange(u, e.target.value)}
+                            onChange={(e) => setRolesChoisis((r) => ({ ...r, [u.idUtilisateur]: e.target.value }))}
                           >
-                            <option value="">-- choisir --</option>
                             <option value="Planificateur">Planificateur</option>
-                            <option value="Visiteur">Visiteur</option>
                             <option value="Admin">Admin</option>
                           </select>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <button
+                              type="button"
+                              className="btn btn-success"
+                              disabled={busyId === u.idUtilisateur}
+                              onClick={() => onRoleChange(u, rolesChoisis[u.idUtilisateur] ?? 'Planificateur')}
+                            >
+                              Accepter
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-danger"
+                              disabled={busyId === u.idUtilisateur}
+                              onClick={() => onDelete(u, `Refuser la demande de ${u.nom} ? Son compte sera supprimé.`)}
+                            >
+                              Refuser
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}

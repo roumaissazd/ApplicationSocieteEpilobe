@@ -11,6 +11,7 @@ import {
   IconCheck,
   IconEdit,
   IconFile,
+  IconMail,
   IconPlus,
   IconRoute,
   IconSparkles,
@@ -20,6 +21,8 @@ import {
 } from '../components/Icons'
 import { estFichierCsv, formaterTaille, TAILLE_MAX_CSV } from '../utils/importCsv'
 import { formatNombre } from '../utils/statistiques'
+import { badgeDuStatut, groupeDeStatut, infosGroupe } from '../utils/missionStatut'
+import ChargementIa from '../components/ChargementIa'
 import './PlanificationIaPage.css'
 
 // "Type de service" Wayplan — purement informatif, aucun impact sur l'affectation IA.
@@ -38,6 +41,15 @@ const LIBELLES_STATUT = {
   // Annulée côté Wayplan : visible pour la traçabilité, mais jamais envoyée à l'IA (voir
   // ReservationImportService — ne part jamais avec le statut "Importee").
   'Annulé': { texte: 'Annulé', badge: 'badge-danger', couleur: 'var(--danger)' },
+}
+
+// Un statut Wayplan "déjà réglé" (ex: "Chauffeur OK", "Mission terminée"...) arrive tel quel
+// depuis ReservationImportService — jamais "Importee" pour ces lignes-là, donc jamais proposé à
+// l'IA. Retombe sur le même regroupement par catégorie que l'Historique (voir missionStatut.js)
+// plutôt que d'afficher "À traiter", ce qui serait faux pour une ligne déjà close chez Wayplan.
+function infosStatut(statut) {
+  if (LIBELLES_STATUT[statut]) return LIBELLES_STATUT[statut]
+  return { texte: statut, badge: badgeDuStatut(statut), couleur: infosGroupe(groupeDeStatut(statut)).couleur }
 }
 
 // Les 4 étapes du circuit de cette page, dans l'ordre où un planificateur les suit réellement —
@@ -199,6 +211,7 @@ function PlanificationIaPage() {
   const [resultatImport, setResultatImport] = useState(null)
   const [enTraitementIa, setEnTraitementIa] = useState(false)
   const [idsEnCours, setIdsEnCours] = useState(() => new Set())
+  const [notifieId, setNotifieId] = useState(null)
   const [gainInfo, setGainInfo] = useState(null)
   const [gainOuvert, setGainOuvert] = useState(false)
   const [etapesOuvertes, setEtapesOuvertes] = useState(false)
@@ -379,6 +392,28 @@ function PlanificationIaPage() {
     }
   }
 
+  // Bref retour visuel (coche) après un envoi réussi — l'action n'a sinon aucun effet visible
+  // dans le tableau (contrairement à Valider/Supprimer), l'utilisateur doit savoir que ça a marché.
+  async function envoyerNotification(reservation, cle, appelApi) {
+    setIdsEnCours((courants) => new Set(courants).add(reservation.idReservation))
+    try {
+      await appelApi(reservation.idReservation)
+      setNotifieId(`${reservation.idReservation}-${cle}`)
+      setTimeout(() => setNotifieId(null), 2000)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIdsEnCours((courants) => {
+        const suite = new Set(courants)
+        suite.delete(reservation.idReservation)
+        return suite
+      })
+    }
+  }
+
+  const onNotifierChauffeur = (reservation) => envoyerNotification(reservation, 'chauffeur', api.notifierChauffeur)
+  const onNotifierClient = (reservation) => envoyerNotification(reservation, 'client', api.notifierClient)
+
   async function onReservationCreee(creee) {
     setAjoutOuvert(false)
     setPage(1)
@@ -498,13 +533,7 @@ function PlanificationIaPage() {
           </div>
         </div>
         <div className="ia-card-body">
-          {enTraitementIa && (
-            <div className="alert alert-danger">
-              Géolocalisation des adresses et calcul en cours — peut prendre plusieurs minutes sur un
-              gros import (une seule fois : les adresses déjà vues sont mises en cache pour les
-              prochaines fois). Ne recharge pas la page ni ne reclique pendant ce temps.
-            </div>
-          )}
+          {enTraitementIa && <ChargementIa />}
           <div className="ia-jour">
             <div className="ia-jour-navigation">
               <button
@@ -594,7 +623,7 @@ function PlanificationIaPage() {
                 </thead>
                 <tbody>
                   {reservations.map((r) => {
-                    const info = LIBELLES_STATUT[r.statut] ?? LIBELLES_STATUT.Importee
+                    const info = infosStatut(r.statut)
                     const enCours = idsEnCours.has(r.idReservation)
                     return (
                       <tr key={r.idReservation} data-statut={r.statut}>
@@ -693,6 +722,14 @@ function PlanificationIaPage() {
                             >
                               <span className="ia-cellule-secondaire">Annulée — pas de chauffeur nécessaire</span>
                             </button>
+                          ) : !LIBELLES_STATUT[r.statut] ? (
+                            <button
+                              type="button"
+                              className="ia-cellule-cliquable"
+                              onClick={() => setDetailReservation({ reservation: r, section: 'proposition' })}
+                            >
+                              <span className="ia-cellule-secondaire">Déjà réglé côté Wayplan — pas de chauffeur nécessaire</span>
+                            </button>
                           ) : (
                             <button
                               type="button"
@@ -752,6 +789,44 @@ function PlanificationIaPage() {
                                 Valider
                               </button>
                             )}
+                            <button
+                              type="button"
+                              className="ia-action-btn ia-action-btn-chauffeur"
+                              disabled={!r.chauffeurFinal || enCours}
+                              title={
+                                !r.chauffeurFinal
+                                  ? 'Affecte un chauffeur avant de lui envoyer sa course par email'
+                                  : 'Envoyer la course par email au chauffeur'
+                              }
+                              aria-label="Envoyer la course au chauffeur par email"
+                              onClick={() => onNotifierChauffeur(r)}
+                            >
+                              {notifieId === `${r.idReservation}-chauffeur` ? (
+                                <IconCheck width={14} height={14} />
+                              ) : (
+                                <IconMail width={14} height={14} />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              className="ia-action-btn ia-action-btn-client"
+                              disabled={!r.chauffeurFinal || !r.email || enCours}
+                              title={
+                                !r.chauffeurFinal
+                                  ? 'Affecte un chauffeur avant de confirmer au client'
+                                  : !r.email
+                                    ? "Aucun email renseigné pour ce client"
+                                    : 'Envoyer la confirmation par email au client'
+                              }
+                              aria-label="Envoyer la confirmation au client par email"
+                              onClick={() => onNotifierClient(r)}
+                            >
+                              {notifieId === `${r.idReservation}-client` ? (
+                                <IconCheck width={14} height={14} />
+                              ) : (
+                                <IconMail width={14} height={14} />
+                              )}
+                            </button>
                             <button
                               type="button"
                               className="ia-action-btn ia-action-btn-danger"

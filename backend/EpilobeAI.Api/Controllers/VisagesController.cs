@@ -12,7 +12,7 @@ namespace EpilobeAI.Api.Controllers
     // Chacun ne voit et ne gère que SES photos (aucun accès Admin : donnée biométrique).
     [Route("api/Profil/visages")]
     [ApiController]
-    [Authorize(Roles = "Admin,Planificateur,Visiteur")]
+    [Authorize(Roles = "Admin,Planificateur")]
     public class VisagesController : ControllerBase
     {
         public const int NombreMaxPhotos = 5;

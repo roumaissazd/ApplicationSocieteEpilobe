@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EpilobeAI.Api.Controllers
 {
-    // Discussion interne entre Admin et Planificateur — jamais visible du Visiteur.
+    // Discussion interne entre Admin et Planificateur — jamais visible d'un compte en attente.
     [Route("api/[controller]")]
     [ApiController]
     [Authorize(Roles = "Admin,Planificateur")]

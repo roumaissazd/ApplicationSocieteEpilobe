@@ -70,12 +70,6 @@
   text-transform: capitalize;
 }
 
-.dash-missions-tendance {
-  margin: 0.9rem 0 0;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
 /* Réseau partenaire */
 .dash-partenaires-grille {
   display: grid;

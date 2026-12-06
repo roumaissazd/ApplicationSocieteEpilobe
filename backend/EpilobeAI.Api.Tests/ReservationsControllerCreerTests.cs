@@ -8,7 +8,7 @@ namespace EpilobeAI.Api.Tests;
 
 // Cible la création manuelle d'une réservation (ReservationsController.Creer) : logique
 // importante (rejoint le lot du jour, met à jour un client existant sans l'écraser, auto-génère
-// le dossier) jamais couverte jusqu'ici. Les 3 autres dépendances du contrôleur ne sont pas
+// le dossier) jamais couverte jusqu'ici. Les 4 autres dépendances du contrôleur ne sont pas
 // utilisées par Creer : null! suffit, elles ne seront jamais appelées par ces tests.
 public class ReservationsControllerCreerTests
 {
@@ -21,7 +21,7 @@ public class ReservationsControllerCreerTests
     }
 
     private static ReservationsController NouveauControleur(AppDbContext contexte) =>
-        new(contexte, null!, null!, null!);
+        new(contexte, null!, null!, null!, null!);
 
     private static CreerReservationRequest Requete(
         string nomClient = "Test Dupont",

@@ -36,6 +36,20 @@ spec:
                 secretKeyRef: { name: epilobeai-secrets, key: FACE_ENCRYPTION_KEY }
             - name: FrontendUrl
               value: "https://epilobeai.local"
+            - name: Smtp__Host
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: SMTP_HOST }
+            - name: Smtp__Port
+              value: "587"
+            - name: Smtp__User
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: SMTP_USER }
+            - name: Smtp__Password
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: SMTP_PASSWORD }
+            - name: Smtp__From
+              valueFrom:
+                secretKeyRef: { name: epilobeai-secrets, key: SMTP_FROM }
           readinessProbe:
             tcpSocket: { port: 8080 }
             initialDelaySeconds: 10

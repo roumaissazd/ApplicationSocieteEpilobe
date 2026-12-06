@@ -12,7 +12,7 @@ namespace EpilobeAI.Api.Controllers
     // base pour le futur module d'affectation IA/OR-Tools.
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin,Planificateur,Visiteur")]
+    [Authorize(Roles = "Admin,Planificateur")]
     public class MissionsController : ControllerBase
     {
         // Taille maximale d'un fichier envoyé (les exports Wayplan complets font ~70 Mo).

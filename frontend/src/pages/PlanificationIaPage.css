@@ -778,6 +778,20 @@
   color: var(--danger);
 }
 
+/* Teintées en permanence (pas seulement au survol) : au premier coup d'œil sur la ligne, on
+   distingue le mail "chauffeur" du mail "client" sans avoir à passer la souris dessus. */
+.ia-action-btn-chauffeur:not(:disabled) {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.ia-action-btn-client:not(:disabled) {
+  border-color: rgba(79, 70, 229, 0.35);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
 .ia-action-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;

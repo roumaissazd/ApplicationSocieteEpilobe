@@ -40,7 +40,7 @@ function RegisterPage() {
     <div className="auth-shell">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="auth-brand-mark">E</span>
+          <img className="auth-brand-mark" src="/logo-epilobe.png" alt="EPILOBE" />
           <div>
             <div className="auth-brand-text">EpilobeAI</div>
             <div className="auth-brand-sub">Transport adapté</div>

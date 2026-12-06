@@ -9,12 +9,9 @@ import DashboardPage from './pages/DashboardPage'
 import ChauffeursPage from './pages/ChauffeursPage'
 import ClientsPage from './pages/ClientsPage'
 import ContactsPage from './pages/ContactsPage'
-import CoursesPage from './pages/CoursesPage'
-import HistoriquePage from './pages/HistoriquePage'
+import InfosEpilobePage from './pages/InfosEpilobePage'
 import HistoriquePlanificationPage from './pages/HistoriquePlanificationPage'
 import PlanificationIaPage from './pages/PlanificationIaPage'
-import ContactPage from './pages/ContactPage'
-import InfosEpilobePage from './pages/InfosEpilobePage'
 import UsersPage from './pages/UsersPage'
 import EditProfilePage from './pages/EditProfilePage'
 import NotesPage from './pages/NotesPage'
@@ -33,10 +30,7 @@ function App() {
           <Route path="chauffeurs" element={<ChauffeursPage />} />
           <Route path="clients" element={<ClientsPage />} />
           <Route path="contacts" element={<ContactsPage />} />
-          <Route path="courses" element={<CoursesPage />} />
-          <Route path="historique" element={<HistoriquePage />} />
           <Route path="historique-planification" element={<HistoriquePlanificationPage />} />
-          <Route path="contact" element={<ContactPage />} />
           <Route path="profil/modifier" element={<EditProfilePage />} />
           <Route path="infos-epilobe" element={<InfosEpilobePage />} />
 

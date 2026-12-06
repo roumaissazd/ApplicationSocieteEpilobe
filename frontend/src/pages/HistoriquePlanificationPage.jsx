@@ -1,28 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api } from '../api'
 import { usePageSearch } from '../context/SearchContext'
+import { useColonnesVisibles } from '../hooks/useColonnesVisibles'
 import ScrollableTable from '../components/ScrollableTable'
 import Pagination from '../components/Pagination'
+import ColumnPicker from '../components/ColumnPicker'
 import FilterBar from '../components/FilterBar'
 import Loader from '../components/Loader'
-import { IconChevronLeft } from '../components/Icons'
+import ResumeJourneeIa from '../components/ResumeJourneeIa'
+import { IconChevronLeft, IconMapPin, IconWheelchair, IconX } from '../components/Icons'
 import { appliquerFiltres, optionsDistinctes, valeursVides, VALEUR_VIDE } from '../utils/filtres'
-import { badgeDuStatut, groupeDeStatut, infosGroupe, ORDRE_CATEGORIES, regrouperParCategorie } from '../utils/missionStatut'
+import { badgeDuStatut, groupeDeStatut } from '../utils/missionStatut'
+import '../components/ReservationDetailPopup.css'
 import './HistoriquePlanificationPage.css'
+
+// Couleurs purement visuelles (regroupement au coup d'œil, comme les pastilles « Type » de
+// Planification IA) : la valeur vient telle quelle de Wayplan, "rampe" est le seul code dont le
+// sens est confirmé ailleurs dans l'app (icône PMR) — les autres codes gardent une couleur neutre.
+const COULEUR_TYPE_VEHICULE = { rampe: '#ec4899' }
+const COULEUR_TYPE_VEHICULE_DEFAUT = '#3b82f6'
 
 function formatDate(iso) {
   if (!iso) return '-'
   return new Date(iso).toLocaleDateString('fr-FR')
-}
-
-function formatJourLong(iso) {
-  if (!iso) return ''
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
 }
 
 function formatHeure(heure) {
@@ -32,20 +33,6 @@ function formatHeure(heure) {
 
 function formatNombre(valeur) {
   return new Intl.NumberFormat('fr-FR').format(valeur ?? 0)
-}
-
-function formatPourcentage(part, total) {
-  if (!total) return '0 %'
-  return `${((part / total) * 100).toFixed(1).replace('.', ',')} %`
-}
-
-function decalerJour(iso, nombreDeJours) {
-  const d = new Date(`${iso}T00:00:00`)
-  d.setDate(d.getDate() + nombreDeJours)
-  const annee = d.getFullYear()
-  const mois = String(d.getMonth() + 1).padStart(2, '0')
-  const jour = String(d.getDate()).padStart(2, '0')
-  return `${annee}-${mois}-${jour}`
 }
 
 function nomChauffeur(m) {
@@ -59,6 +46,7 @@ const FILTRES = [
   { cle: 'chauffeur', label: 'Chauffeur', champ: 'chauffeur_nom', avecVide: true },
   { cle: 'client', label: 'Client', champ: 'nom_client' },
   { cle: 'partenaire', label: 'Partenaire', champ: 'partenaire', avecVide: true },
+  { cle: 'typeVehicule', label: 'Type de transport', champ: 'type_vehicule', avecVide: true },
 ]
 
 function Cellule({ principal, secondaire, titre }) {
@@ -73,7 +61,6 @@ function Cellule({ principal, secondaire, titre }) {
 function HistoriquePlanificationPage() {
   const recherche = usePageSearch('Rechercher un client, un passager, un chauffeur...')
   const [stats, setStats] = useState(null)
-  const [jour, setJour] = useState('')
   const [missions, setMissions] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -82,6 +69,100 @@ function HistoriquePlanificationPage() {
   const [error, setError] = useState(null)
   const [coursesOuvertes, setCoursesOuvertes] = useState(false)
   const [valeursFiltres, setValeursFiltres] = useState(() => valeursVides(FILTRES))
+  const [trajetOuvert, setTrajetOuvert] = useState(null)
+
+  const COLONNES = useMemo(
+    () => [
+      {
+        key: 'statut',
+        label: 'Statut',
+        rendu: (m) => <span className={`badge ${badgeDuStatut(m.statut)}`}>{m.statut}</span>,
+      },
+      {
+        key: 'date',
+        label: 'Date et horaire',
+        rendu: (m) => (
+          <Cellule
+            principal={formatDate(m.date_mission)}
+            secondaire={m.heure_debut ? `${formatHeure(m.heure_debut)} → ${formatHeure(m.heure_fin)}` : null}
+          />
+        ),
+      },
+      {
+        key: 'client',
+        label: 'Client et passager',
+        rendu: (m) => (
+          <Cellule principal={m.nom_client} secondaire={m.passagers} titre={`${m.nom_client} — ${m.passagers}`} />
+        ),
+      },
+      {
+        key: 'trajet',
+        label: 'Trajet',
+        rendu: (m) => (
+          <button
+            type="button"
+            className="hist-cellule-cliquable"
+            onClick={() => setTrajetOuvert(m)}
+            title="Voir le trajet en détail"
+          >
+            <div className="hist-trajet">
+              <Cellule principal={m.prise_en_charge} titre={m.prise_en_charge} />
+              <span className="hist-trajet-fleche" aria-hidden="true">→</span>
+              <Cellule principal={m.destination} titre={m.destination} />
+            </div>
+          </button>
+        ),
+      },
+      {
+        key: 'typeTransport',
+        label: 'Transport',
+        rendu: (m) =>
+          m.type_vehicule ? (
+            <span
+              className="hist-type-transport"
+              style={{ background: COULEUR_TYPE_VEHICULE[m.type_vehicule.toLowerCase()] ?? COULEUR_TYPE_VEHICULE_DEFAUT }}
+            >
+              {m.type_vehicule}
+              {m.type_vehicule.toLowerCase() === 'rampe' && (
+                <IconWheelchair
+                  width={13}
+                  height={13}
+                  className="hist-icone-handicape"
+                  aria-label="Véhicule avec rampe (PMR)"
+                />
+              )}
+            </span>
+          ) : (
+            <span className="hist-non-assigne">-</span>
+          ),
+      },
+      {
+        key: 'chauffeur',
+        label: 'Chauffeur et véhicule',
+        rendu: (m) => {
+          const chauffeur = nomChauffeur(m)
+          return chauffeur ? (
+            <Cellule principal={chauffeur} secondaire={m.voiture} />
+          ) : (
+            <span className="hist-non-assigne">Non assigné</span>
+          )
+        },
+      },
+      { key: 'partenaire', label: 'Partenaire', rendu: (m) => <Cellule principal={m.partenaire} /> },
+      {
+        key: 'prix',
+        label: 'Prix TTC',
+        className: 'hist-num',
+        rendu: (m) => (
+          <span className="hist-prix">{m.prix_vente_ttc != null ? `${Number(m.prix_vente_ttc).toFixed(2)} €` : '-'}</span>
+        ),
+      },
+      { key: 'dossier', label: 'Dossier', rendu: (m) => <span className="hist-dossier">{m.dossier}</span> },
+    ],
+    [],
+  )
+  const { visibles, setVisibles, reinitialiser } = useColonnesVisibles('epilobeai_colonnes_historique', COLONNES)
+  const colonnesAffichees = COLONNES.filter((c) => visibles.includes(c.key))
 
   // Filtre par période (Du / Au) : bascule le tableau en mode « serveur » paginé sur toute la base.
   const [periodeDu, setPeriodeDu] = useState('')
@@ -93,24 +174,25 @@ function HistoriquePlanificationPage() {
   const dateMin = stats?.dateMin ?? ''
   const dateMax = stats?.dateMax ?? ''
 
-  useEffect(() => {
+  function rafraichirStats() {
     api
       .getMissionsStats()
-      .then((statsData) => {
-        setStats(statsData)
-        setJour((jourCourant) => jourCourant || statsData.dateMax || '')
-      })
+      .then((statsData) => setStats(statsData))
       .catch((err) => setError(err.message))
+  }
+
+  useEffect(() => {
+    rafraichirStats()
   }, [])
 
   useEffect(() => {
     setPage(1)
-  }, [recherche, jour, pageSize, valeursFiltres, periodeDu, periodeAu])
+  }, [recherche, dateMax, pageSize, valeursFiltres, periodeDu, periodeAu])
 
   // Les options des filtres dépendent des courses affichées : on repart de zéro quand elles changent.
   useEffect(() => {
     setValeursFiltres(valeursVides(FILTRES))
-  }, [recherche, jour, periodeDu, periodeAu])
+  }, [recherche, dateMax, periodeDu, periodeAu])
 
   // Une recherche ou une période doit montrer ses résultats sans clic supplémentaire.
   useEffect(() => {
@@ -131,22 +213,21 @@ function HistoriquePlanificationPage() {
       return
     }
 
-    if (!jour) {
+    if (!dateMax) {
       setLoading(false)
       return
     }
     setLoading(true)
     api
-      .getMissionsDuJour(jour)
+      .getMissionsDuJour(dateMax)
       .then((liste) => {
         setMissions(liste)
         setTotal(liste.length)
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-  }, [recherche, modeServeur, periodeDu, periodeAu, jour, page, pageSize])
+  }, [recherche, modeServeur, periodeDu, periodeAu, dateMax, page, pageSize])
 
-  const categories = stats ? regrouperParCategorie(stats.parStatut) : null
   const missionsEnrichies = useMemo(
     () => missions.map((m) => ({ ...m, chauffeur_nom: nomChauffeur(m) ?? '' })),
     [missions],
@@ -171,25 +252,12 @@ function HistoriquePlanificationPage() {
   const totalAffiche = modeServeur ? total : affichees.length
   const totalPages = Math.max(1, Math.ceil(totalAffiche / pageSize))
   const lignes = modeServeur ? affichees : affichees.slice((page - 1) * pageSize, page * pageSize)
-  const jourPrecedentDesactive = !jour || !dateMin || jour <= dateMin
-  const jourSuivantDesactive = !jour || !dateMax || jour >= dateMax
-
-  const segments = categories
-    ? ORDRE_CATEGORIES.filter((cle) => categories[cle] > 0).map((cle) => ({
-        cle,
-        nombre: categories[cle],
-        ...infosGroupe(cle),
-      }))
-    : []
 
   return (
     <div className="hist-page">
       <header className="hist-header">
         <div>
           <h1 className="hist-title">Historique de planification</h1>
-          <p className="hist-subtitle">
-            Demandes de courses importées depuis Wayplan
-          </p>
         </div>
         <div className="hist-header-actions">
           {stats?.dateMin && stats?.dateMax && (
@@ -203,107 +271,9 @@ function HistoriquePlanificationPage() {
         </div>
       </header>
 
-      <section className="hist-jour">
-        <div className="hist-jour-navigation">
-          <button
-            type="button"
-            className="hist-jour-bouton"
-            onClick={() => setJour(decalerJour(jour, -1))}
-            disabled={jourPrecedentDesactive || modeServeur}
-            aria-label="Jour précédent"
-          >
-            ‹ Jour précédent
-          </button>
-          <input
-            id="jour"
-            type="date"
-            value={jour}
-            min={dateMin}
-            max={dateMax}
-            disabled={modeServeur}
-            onChange={(e) => e.target.value && setJour(e.target.value)}
-            aria-label="Choisir un jour"
-          />
-          <button
-            type="button"
-            className="hist-jour-bouton"
-            onClick={() => setJour(decalerJour(jour, 1))}
-            disabled={jourSuivantDesactive || modeServeur}
-            aria-label="Jour suivant"
-          >
-            Jour suivant ›
-          </button>
-          {!modeServeur && dateMax && jour !== dateMax && (
-            <button type="button" className="hist-jour-lien" onClick={() => setJour(dateMax)}>
-              Dernier jour de données
-            </button>
-          )}
-        </div>
-        <div className="hist-jour-resume">
-          {modeServeur ? (
-            <span>
-              {modeRecherche ? `Recherche « ${recherche} »` : 'Filtre par période'}
-              {periodeActive &&
-                ` · ${periodeDu ? formatDate(periodeDu) : 'début'} → ${periodeAu ? formatDate(periodeAu) : 'fin'}`}
-              <span className="hist-jour-note">
-                {' '}
-                · {modeRecherche ? 'efface la recherche' : 'réinitialise la période'}
-                {modeRecherche && periodeActive ? ' et la période' : ''} pour revenir à la vue par jour
-              </span>
-            </span>
-          ) : (
-            <>
-              <span className="hist-jour-date">{formatJourLong(jour)}</span>
-              <span className="hist-jour-compte">{formatNombre(total)} course(s)</span>
-            </>
-          )}
-        </div>
-      </section>
-
       {error && <div className="alert alert-danger">{error}</div>}
 
-      {stats && (
-        <>
-          <section className="hist-card">
-            <div className="hist-card-header">
-              <h2>Répartition des statuts</h2>
-              <span className="hist-card-meta">{formatNombre(stats.total)} missions · toute la base</span>
-            </div>
-            <div className="hist-barre" role="img" aria-label="Répartition des missions par catégorie">
-              {segments.map((s) => (
-                <div
-                  key={s.cle}
-                  className="hist-barre-segment"
-                  style={{ width: `${(s.nombre / stats.total) * 100}%`, background: s.couleur }}
-                  title={`${s.label} : ${formatNombre(s.nombre)}`}
-                />
-              ))}
-            </div>
-            <div className="hist-legende">
-              {segments.map((s) => (
-                <div className="hist-legende-item" key={s.cle}>
-                  <span className="hist-legende-pastille" style={{ background: s.couleur }} />
-                  <span className="hist-legende-label">{s.label}</span>
-                  <span className="hist-legende-valeur">
-                    {formatNombre(s.nombre)} <small>{formatPourcentage(s.nombre, stats.total)}</small>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <details className="hist-details">
-              <summary>Détail par statut brut</summary>
-              <div className="hist-details-liste">
-                {stats.parStatut.map((s) => (
-                  <div className="hist-details-ligne" key={s.statut}>
-                    <span className={`badge ${badgeDuStatut(s.statut)}`}>{s.statut}</span>
-                    <span className="hist-details-nombre">{formatNombre(s.nombre)}</span>
-                  </div>
-                ))}
-              </div>
-            </details>
-          </section>
-        </>
-      )}
+      <ResumeJourneeIa dateMin={dateMin} dateMax={dateMax} />
 
       <section className="hist-card">
         <button
@@ -321,7 +291,7 @@ function HistoriquePlanificationPage() {
           </span>
           <span className="hist-card-meta">
             {formatNombre(total)} résultat(s)
-            {!coursesOuvertes && <span className="hist-card-aide"> · cliquer pour afficher</span>}
+            {!coursesOuvertes && <span className="hist-card-aide">Afficher</span>}
           </span>
         </button>
         {coursesOuvertes && (
@@ -368,6 +338,7 @@ function HistoriquePlanificationPage() {
                 )}
               </>
             }
+            actions={<ColumnPicker colonnes={COLONNES} visibles={visibles} onChange={setVisibles} onReset={reinitialiser} />}
           />
           {loading ? (
             <Loader />
@@ -387,63 +358,23 @@ function HistoriquePlanificationPage() {
                 <table className="hist-table">
                   <thead>
                     <tr>
-                      <th>Statut</th>
-                      <th>Date et horaire</th>
-                      <th>Client et passager</th>
-                      <th>Trajet</th>
-                      <th>Chauffeur et véhicule</th>
-                      <th>Partenaire</th>
-                      <th className="hist-num">Prix TTC</th>
-                      <th>Dossier</th>
+                      {colonnesAffichees.map((c) => (
+                        <th key={c.key} className={c.className}>
+                          {c.label}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {lignes.map((m) => {
-                      const chauffeur = nomChauffeur(m)
-                      return (
-                        <tr key={m.id_mission} data-groupe={groupeDeStatut(m.statut)}>
-                          <td>
-                            <span className={`badge ${badgeDuStatut(m.statut)}`}>{m.statut}</span>
+                    {lignes.map((m) => (
+                      <tr key={m.id_mission} data-groupe={groupeDeStatut(m.statut)}>
+                        {colonnesAffichees.map((c) => (
+                          <td key={c.key} className={c.className}>
+                            {c.rendu(m)}
                           </td>
-                          <td>
-                            <Cellule
-                              principal={formatDate(m.date_mission)}
-                              secondaire={
-                                m.heure_debut ? `${formatHeure(m.heure_debut)} → ${formatHeure(m.heure_fin)}` : null
-                              }
-                            />
-                          </td>
-                          <td>
-                            <Cellule principal={m.nom_client} secondaire={m.passagers} titre={`${m.nom_client} — ${m.passagers}`} />
-                          </td>
-                          <td>
-                            <div className="hist-trajet">
-                              <Cellule principal={m.prise_en_charge} titre={m.prise_en_charge} />
-                              <span className="hist-trajet-fleche" aria-hidden="true">→</span>
-                              <Cellule principal={m.destination} titre={m.destination} />
-                            </div>
-                          </td>
-                          <td>
-                            {chauffeur ? (
-                              <Cellule principal={chauffeur} secondaire={m.voiture} />
-                            ) : (
-                              <span className="hist-non-assigne">Non assigné</span>
-                            )}
-                          </td>
-                          <td>
-                            <Cellule principal={m.partenaire} />
-                          </td>
-                          <td className="hist-num">
-                            <span className="hist-prix">
-                              {m.prix_vente_ttc != null ? `${Number(m.prix_vente_ttc).toFixed(2)} €` : '-'}
-                            </span>
-                          </td>
-                          <td>
-                            <span className="hist-dossier">{m.dossier}</span>
-                          </td>
-                        </tr>
-                      )
-                    })}
+                        ))}
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </ScrollableTable>
@@ -460,6 +391,47 @@ function HistoriquePlanificationPage() {
         </div>
         )}
       </section>
+
+      {trajetOuvert &&
+        createPortal(
+          <div
+            className="detail-overlay"
+            role="presentation"
+            onMouseDown={(e) => e.target === e.currentTarget && setTrajetOuvert(null)}
+          >
+            <div className="detail-popup detail-popup-compact">
+              <div className="detail-entete">
+                <div>
+                  <span className="detail-dossier">Trajet</span>
+                  <span className="detail-dossier-secondaire">Dossier {trajetOuvert.dossier}</span>
+                </div>
+                <button type="button" className="detail-fermer" onClick={() => setTrajetOuvert(null)} aria-label="Fermer">
+                  <IconX width={16} height={16} />
+                </button>
+              </div>
+              <div className="detail-corps">
+                <div className="detail-trajet">
+                  <div className="detail-point">
+                    <span className="detail-point-rond" aria-hidden="true" />
+                    <div>
+                      <div className="detail-point-label">Départ</div>
+                      <div className="detail-valeur">{trajetOuvert.prise_en_charge || 'Adresse non renseignée'}</div>
+                    </div>
+                  </div>
+                  <span className="detail-point-ligne" aria-hidden="true" />
+                  <div className="detail-point">
+                    <IconMapPin width={15} height={15} className="detail-point-pin" aria-hidden="true" />
+                    <div>
+                      <div className="detail-point-label">Arrivée</div>
+                      <div className="detail-valeur">{trajetOuvert.destination || 'Adresse non renseignée'}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

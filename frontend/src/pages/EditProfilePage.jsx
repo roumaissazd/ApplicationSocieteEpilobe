@@ -13,7 +13,6 @@ import './EditProfilePage.css'
 const ROLE_LABELS = {
   Admin: 'Admin',
   Planificateur: 'Planificateur',
-  Visiteur: 'Visiteur',
   EnAttente: 'En attente',
 }
 

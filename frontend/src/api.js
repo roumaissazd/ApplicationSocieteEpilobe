@@ -94,22 +94,11 @@ export const api = {
     request(`/api/ChauffeurDossiers${search ? `?search=${encodeURIComponent(search)}` : ''}`),
   creerChauffeurDossier: (dossier) => request('/api/ChauffeurDossiers', { method: 'POST', body: JSON.stringify(dossier) }),
 
-  getCourses: (search) => request(`/api/Courses${search ? `?search=${encodeURIComponent(search)}` : ''}`),
-
   getClients: (search) => request(`/api/Clients${search ? `?search=${encodeURIComponent(search)}` : ''}`),
   updateClient: (id, client) => request(`/api/Clients/${id}`, { method: 'PUT', body: JSON.stringify(client) }),
   creerClient: (client) => request('/api/Clients', { method: 'POST', body: JSON.stringify(client) }),
 
   getContacts: (search) => request(`/api/Contacts${search ? `?search=${encodeURIComponent(search)}` : ''}`),
-
-  getHistorique: ({ search, dateDebut, dateFin } = {}) => {
-    const params = new URLSearchParams()
-    if (search) params.set('search', search)
-    if (dateDebut) params.set('dateDebut', dateDebut)
-    if (dateFin) params.set('dateFin', dateFin)
-    const qs = params.toString()
-    return request(`/api/CoursesHistorique${qs ? `?${qs}` : ''}`)
-  },
 
   getMissions: ({ search, dateDebut, dateFin, page, pageSize } = {}) => {
     const params = new URLSearchParams()
@@ -120,11 +109,6 @@ export const api = {
     if (pageSize) params.set('pageSize', pageSize)
     const qs = params.toString()
     return request(`/api/Missions${qs ? `?${qs}` : ''}`)
-  },
-  importerMissionsCsv: (fichier) => {
-    const formData = new FormData()
-    formData.append('fichier', fichier)
-    return request('/api/Missions/import', { method: 'POST', body: formData, isFormData: true })
   },
   getMissionsDuJour: (date) => request(`/api/Missions/jour?date=${date}`),
   getMissionsStats: ({ dateDebut, dateFin } = {}) => {
@@ -179,6 +163,8 @@ export const api = {
   supprimerReservation: (id) => request(`/api/Reservations/${id}`, { method: 'DELETE' }),
   genererResumeJournee: (date) => request(`/api/ResumeJournee/generer?date=${date}`, { method: 'POST' }),
   envoyerResumeJournee: (date) => request(`/api/ResumeJournee/envoyer?date=${date}`, { method: 'POST' }),
+  notifierChauffeur: (id) => request(`/api/Reservations/${id}/notifier-chauffeur`, { method: 'POST' }),
+  notifierClient: (id) => request(`/api/Reservations/${id}/notifier-client`, { method: 'POST' }),
 
   getUsers: () => request('/api/Users'),
   updateUserRole: (id, role) => request(`/api/Users/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) }),

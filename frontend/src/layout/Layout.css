@@ -147,13 +147,9 @@
   height: 36px;
   flex-shrink: 0;
   border-radius: 9px;
-  background: linear-gradient(135deg, var(--primary), #8183f4);
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.05rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: #fff;
+  padding: 3px;
+  object-fit: contain;
   box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);
 }
 
@@ -305,6 +301,10 @@
 .navbar-action:hover {
   color: var(--primary);
   transform: translateY(-1px);
+}
+
+.navbar-action.active {
+  color: var(--primary);
 }
 
 .app-navbar-right {

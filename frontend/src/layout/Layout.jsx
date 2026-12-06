@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useSearch } from '../context/SearchContext'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -10,13 +10,11 @@ import {
   IconBarChart,
   IconBuilding,
   IconGrid,
-  IconHistory,
-  IconHome,
+  IconInfo,
   IconLogout,
   IconMail,
   IconMessageCircle,
   IconMoon,
-  IconRoute,
   IconSearch,
   IconShield,
   IconSidebar,
@@ -40,11 +38,9 @@ const navSectionsBase = [
   {
     label: 'Données',
     items: [
-      { to: '/courses', label: 'Courses', icon: IconRoute },
       { to: '/chauffeurs', label: 'Chauffeurs', icon: IconUsers },
       { to: '/clients', label: 'Clients', icon: IconBuilding },
       { to: '/contacts', label: 'Contacts', icon: IconMail },
-      { to: '/historique', label: 'Historique des courses', icon: IconHistory },
     ],
   },
 ]
@@ -142,7 +138,7 @@ function LayoutInner() {
     <div className="app-shell" data-sidebar={sidebarOuverte ? 'ouverte' : 'repliee'}>
       <aside className="app-sidebar">
         <div className="sidebar-brand">
-          <span className="sidebar-brand-mark">E</span>
+          <img className="sidebar-brand-mark" src="/logo-epilobe.png" alt="EPILOBE" />
           <div>
             <div className="sidebar-brand-text">EpilobeAI</div>
             <div className="sidebar-brand-sub">Transport adapté</div>
@@ -186,14 +182,10 @@ function LayoutInner() {
             >
               <IconSidebar width={18} height={18} />
             </button>
-            <Link to="/" className="navbar-action">
-              <IconHome />
-              <span>Accueil</span>
-            </Link>
-            <Link to="/contact" className="navbar-action">
-              <IconMail />
-              <span>Contact</span>
-            </Link>
+            <NavLink to="/infos-epilobe" className="navbar-action">
+              <IconInfo />
+              <span>Infos EPILOBE</span>
+            </NavLink>
           </div>
           <div className="app-navbar-search">
             <IconSearch className="navbar-search-icon" />

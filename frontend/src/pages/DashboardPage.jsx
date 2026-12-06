@@ -53,6 +53,15 @@ function debutSemaine(d) {
   return lundi
 }
 
+// Les 6 derniers mois (mois en cours inclus), au format "AAAA-MM" : un mois sans aucune mission
+// (ex. pas d'export Wayplan ni de réservation validée) s'affiche quand même, à 0, au lieu de disparaître.
+function sixDerniersMois(aujourdHui) {
+  return Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(aujourdHui.getFullYear(), aujourdHui.getMonth() - 5 + i, 1)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  })
+}
+
 function DashboardPage() {
   const [chauffeurs, setChauffeurs] = useState([])
   const [clients, setClients] = useState([])
@@ -71,8 +80,13 @@ function DashboardPage() {
   useEffect(() => {
     const aujourdHui = new Date()
     const isoAujourdHui = isoDate(aujourdHui)
-    const isoDebutSemaine = isoDate(debutSemaine(aujourdHui))
+    const lundi = debutSemaine(aujourdHui)
+    const isoDebutSemaine = isoDate(lundi)
+    const isoFinSemaine = isoDate(new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + 6))
     const isoDebutMois = isoDate(new Date(aujourdHui.getFullYear(), aujourdHui.getMonth(), 1))
+    // Jusqu'à la fin de la semaine / du mois (et non à aujourd'hui) : les réservations validées dans
+    // l'application pour les jours à venir rejoignent l'historique et doivent être comptées.
+    const isoFinMois = isoDate(new Date(aujourdHui.getFullYear(), aujourdHui.getMonth() + 1, 0))
     const isoDebutHistorique = isoDate(new Date(aujourdHui.getFullYear(), aujourdHui.getMonth() - 5, 1))
 
     Promise.all([
@@ -81,9 +95,9 @@ function DashboardPage() {
       api.getMissions({ pageSize: 1 }),
       api.getMissionsStats(),
       api.getMissions({ dateDebut: isoAujourdHui, dateFin: isoAujourdHui, pageSize: 1 }),
-      api.getMissions({ dateDebut: isoDebutSemaine, dateFin: isoAujourdHui, pageSize: 1 }),
-      api.getMissions({ dateDebut: isoDebutMois, dateFin: isoAujourdHui, pageSize: 1 }),
-      api.getMissionsStatistiques({ dateDebut: isoDebutHistorique, dateFin: isoAujourdHui, granularite: 'mois' }),
+      api.getMissions({ dateDebut: isoDebutSemaine, dateFin: isoFinSemaine, pageSize: 1 }),
+      api.getMissions({ dateDebut: isoDebutMois, dateFin: isoFinMois, pageSize: 1 }),
+      api.getMissionsStatistiques({ dateDebut: isoDebutHistorique, dateFin: isoFinMois, granularite: 'mois' }),
     ])
       .then(
         ([
@@ -103,7 +117,10 @@ function DashboardPage() {
           setCompteAujourdHui(aujourdHuiData.total)
           setCompteSemaine(semaineData.total)
           setCompteMois(moisData.total)
-          setEvolutionMensuelle(statistiquesData.evolution)
+          const parMois = new Map(statistiquesData.evolution.map((pt) => [pt.periode.slice(0, 7), pt.missions]))
+          setEvolutionMensuelle(
+            sixDerniersMois(aujourdHui).map((mois) => ({ periode: mois, missions: parMois.get(mois) ?? 0 })),
+          )
         },
       )
       .catch((err) => setError(err.message))
@@ -111,15 +128,6 @@ function DashboardPage() {
   }, [])
 
   const maxEvolutionMensuelle = Math.max(1, ...evolutionMensuelle.map((p) => p.missions))
-  const tendanceMensuelle =
-    evolutionMensuelle.length >= 2 && evolutionMensuelle[evolutionMensuelle.length - 2].missions > 0
-      ? Math.round(
-          ((evolutionMensuelle[evolutionMensuelle.length - 1].missions -
-            evolutionMensuelle[evolutionMensuelle.length - 2].missions) /
-            evolutionMensuelle[evolutionMensuelle.length - 2].missions) *
-            100,
-        )
-      : null
 
   const categories = stats ? regrouperParCategorie(stats.parStatut) : null
 
@@ -155,7 +163,6 @@ function DashboardPage() {
       <div className="page-header">
         <div>
           <div className="page-title">Tableau de bord</div>
-          <div className="page-subtitle">Vue d'ensemble de l'activité EPILOBE</div>
         </div>
       </div>
 
@@ -180,8 +187,7 @@ function DashboardPage() {
           </div>
 
           {evolutionMensuelle.length > 0 && (
-            <>
-              <div className="dash-missions-chart">
+            <div className="dash-missions-chart">
                 {evolutionMensuelle.map((pt) => (
                   <div className="dash-missions-colonne" key={pt.periode}>
                     <span className="dash-missions-colonne-valeur">{formatNombre(pt.missions)}</span>
@@ -192,14 +198,7 @@ function DashboardPage() {
                     <span className="dash-missions-colonne-mois">{libelleMoisCourt(pt.periode)}</span>
                   </div>
                 ))}
-              </div>
-              {tendanceMensuelle !== null && (
-                <p className="dash-missions-tendance">
-                  Tendance : {tendanceMensuelle >= 0 ? `+${tendanceMensuelle}` : tendanceMensuelle} % par rapport au
-                  mois précédent
-                </p>
-              )}
-            </>
+            </div>
           )}
         </div>
       </div>

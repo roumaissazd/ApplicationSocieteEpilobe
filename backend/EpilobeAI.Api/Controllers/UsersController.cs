@@ -15,7 +15,7 @@ namespace EpilobeAI.Api.Controllers
     [Authorize(Roles = "Admin")]
     public class UsersController : ControllerBase
     {
-        private static readonly string[] RolesValides = { "Admin", "Planificateur", "Visiteur", "EnAttente" };
+        private static readonly string[] RolesValides = { "Admin", "Planificateur", "EnAttente" };
 
         private readonly AppDbContext _context;
         private readonly IWebHostEnvironment _environnement;

@@ -18,17 +18,20 @@ namespace EpilobeAI.Api.Controllers
         private readonly IReservationImportService _importService;
         private readonly IPlanificationIaService _planificationIaService;
         private readonly IWebHostEnvironment _environnement;
+        private readonly IEmailService _emailService;
 
         public ReservationsController(
             AppDbContext context,
             IReservationImportService importService,
             IPlanificationIaService planificationIaService,
-            IWebHostEnvironment environnement)
+            IWebHostEnvironment environnement,
+            IEmailService emailService)
         {
             _context = context;
             _importService = importService;
             _planificationIaService = planificationIaService;
             _environnement = environnement;
+            _emailService = emailService;
         }
 
         // GET /api/Reservations?page=1&pageSize=50&statut=Proposee&search=dupont&dateDebut=...&dateFin=...
@@ -160,6 +163,7 @@ namespace EpilobeAI.Api.Controllers
             foreach (var reservation in avecChauffeur)
             {
                 reservation.statut = "Validee";
+                await EnregistrerDansHistoriqueAsync(reservation);
             }
             await _context.SaveChangesAsync();
 
@@ -220,6 +224,7 @@ namespace EpilobeAI.Api.Controllers
                     return BadRequest(new { message = "Choisis un chauffeur avant de valider." });
                 }
                 reservation.statut = "Validee";
+                await EnregistrerDansHistoriqueAsync(reservation);
             }
             else if (reservation.statut == "Validee")
             {
@@ -230,6 +235,137 @@ namespace EpilobeAI.Api.Controllers
 
             await _context.SaveChangesAsync();
             return Ok(VersDto(reservation));
+        }
+
+        // POST /api/Reservations/{id}/notifier-chauffeur : envoie au chauffeur affecté (email du
+        // dossier RH) les détails de cette course précise — pas tout son trajet du jour (voir le QR
+        // code de TraceChauffeursPopup pour ça). Réutilise EmailService (même config SMTP que
+        // "mot de passe oublié") : en dev sans SMTP configuré, l'email est journalisé, pas envoyé.
+        [HttpPost("{id:int}/notifier-chauffeur")]
+        public async Task<IActionResult> NotifierChauffeur(int id)
+        {
+            var reservation = await _context.Reservations.FindAsync(id);
+            if (reservation == null) return NotFound();
+
+            if (reservation.id_dossier_final is not int idDossier)
+            {
+                return BadRequest(new { message = "Aucun chauffeur affecté à cette réservation." });
+            }
+
+            var dossier = await _context.ChauffeurDossiers.FindAsync(idDossier);
+            if (dossier == null || string.IsNullOrWhiteSpace(dossier.email))
+            {
+                return BadRequest(new { message = "Ce chauffeur n'a pas d'email renseigné dans son dossier." });
+            }
+
+            var date = reservation.date_course.ToString("dd/MM/yyyy");
+            var heure = reservation.heure_debut?.ToString("HH:mm") ?? "heure non précisée";
+
+            await _emailService.EnvoyerEmailAsync(
+                dossier.email,
+                $"Nouvelle course le {date} à {heure}",
+                $"""
+                <p>Bonjour {dossier.prenom},</p>
+                <p>Voici les détails de ta prochaine course :</p>
+                <ul>
+                    <li><strong>Date :</strong> {date}</li>
+                    <li><strong>Heure :</strong> {heure}</li>
+                    <li><strong>Client :</strong> {reservation.nom_client}</li>
+                    <li><strong>Prise en charge :</strong> {reservation.prise_en_charge ?? "non précisée"}</li>
+                    <li><strong>Destination :</strong> {reservation.destination ?? "non précisée"}</li>
+                    {(string.IsNullOrWhiteSpace(reservation.type_vehicule) ? "" : $"<li><strong>Véhicule :</strong> {reservation.type_vehicule}</li>")}
+                </ul>
+                """);
+
+            return NoContent();
+        }
+
+        // POST /api/Reservations/{id}/notifier-client : confirme au client sa réservation et le
+        // chauffeur affecté. `reservation.email` n'est renseigné que pour les réservations ajoutées
+        // à la main (jamais fourni par l'import CSV Wayplan) — d'où le message clair plutôt qu'un
+        // envoi silencieux vers nulle part.
+        [HttpPost("{id:int}/notifier-client")]
+        public async Task<IActionResult> NotifierClient(int id)
+        {
+            var reservation = await _context.Reservations.FindAsync(id);
+            if (reservation == null) return NotFound();
+
+            if (string.IsNullOrWhiteSpace(reservation.email))
+            {
+                return BadRequest(new { message = "Aucun email renseigné pour ce client." });
+            }
+
+            if (string.IsNullOrWhiteSpace(reservation.chauffeur_final))
+            {
+                return BadRequest(new { message = "Aucun chauffeur affecté à cette réservation." });
+            }
+
+            var date = reservation.date_course.ToString("dd/MM/yyyy");
+            var heure = reservation.heure_debut?.ToString("HH:mm") ?? "heure non précisée";
+
+            await _emailService.EnvoyerEmailAsync(
+                reservation.email,
+                "Confirmation de votre réservation — EPILOBE Transport Adapté",
+                $"""
+                <p>Bonjour,</p>
+                <p>Votre réservation est confirmée :</p>
+                <ul>
+                    <li><strong>Date :</strong> {date}</li>
+                    <li><strong>Heure :</strong> {heure}</li>
+                    <li><strong>Chauffeur :</strong> {reservation.chauffeur_final}</li>
+                    <li><strong>Prise en charge :</strong> {reservation.prise_en_charge ?? "non précisée"}</li>
+                    <li><strong>Destination :</strong> {reservation.destination ?? "non précisée"}</li>
+                </ul>
+                <p>À bientôt,<br/>L'équipe EPILOBE</p>
+                """);
+
+            return NoContent();
+        }
+
+        // Fait apparaître une réservation validée dans l'Historique de planification (db_mission),
+        // qui jusque-là ne montrait que les missions importées depuis Wayplan. Idempotent sur
+        // "reservation:{id}" : si le planificateur rouvre puis revalide (ex. après avoir changé de
+        // chauffeur), on met à jour la même ligne plutôt que d'en créer une seconde pour la même course.
+        private async Task EnregistrerDansHistoriqueAsync(Models.Reservation reservation)
+        {
+            var sourceId = $"reservation:{reservation.id_reservation}";
+            var mission = await _context.Missions.FirstOrDefaultAsync(m => m.source_id == sourceId);
+            if (mission == null)
+            {
+                mission = new Models.Mission { source_id = sourceId };
+                _context.Missions.Add(mission);
+            }
+
+            string? prenomChauffeur = null;
+            string? nomChauffeur = null;
+            string? voiture = null;
+            string? partenaire = null;
+            if (reservation.id_dossier_final is int idDossier)
+            {
+                var dossier = await _context.ChauffeurDossiers.FindAsync(idDossier);
+                if (dossier != null)
+                {
+                    prenomChauffeur = string.IsNullOrWhiteSpace(dossier.prenom) ? null : dossier.prenom;
+                    nomChauffeur = string.IsNullOrWhiteSpace(dossier.nom) ? null : dossier.nom;
+                    voiture = string.IsNullOrWhiteSpace(dossier.voiture) ? null : dossier.voiture;
+                    partenaire = string.IsNullOrWhiteSpace(dossier.partenaire) ? null : dossier.partenaire;
+                }
+            }
+
+            mission.statut = "Mission terminée";
+            mission.nom_client = reservation.nom_client;
+            mission.date_mission = reservation.date_course;
+            mission.passagers = reservation.passagers;
+            mission.heure_debut = reservation.heure_debut;
+            mission.prise_en_charge = reservation.prise_en_charge;
+            mission.destination = reservation.destination;
+            mission.dossier = reservation.dossier;
+            mission.type_service = reservation.type_service;
+            mission.type_vehicule = reservation.type_vehicule;
+            mission.prenom_chauffeur = prenomChauffeur;
+            mission.nom_chauffeur = nomChauffeur;
+            mission.voiture = voiture;
+            mission.partenaire = partenaire;
         }
 
         // Ajout manuel d'une réservation (hors import CSV) : rejoint le lot en cours (même

@@ -1,6 +1,7 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
+using MimeKit.Utils;
 
 namespace EpilobeAI.Api.Services
 {
@@ -13,11 +14,13 @@ namespace EpilobeAI.Api.Services
     {
         private readonly IConfiguration _configuration;
         private readonly ILogger<EmailService> _logger;
+        private readonly IWebHostEnvironment _environnement;
 
-        public EmailService(IConfiguration configuration, ILogger<EmailService> logger)
+        public EmailService(IConfiguration configuration, ILogger<EmailService> logger, IWebHostEnvironment environnement)
         {
             _configuration = configuration;
             _logger = logger;
+            _environnement = environnement;
         }
 
         public async Task EnvoyerEmailAsync(string destinataire, string sujet, string corpsHtml)
@@ -44,13 +47,44 @@ namespace EpilobeAI.Api.Services
             message.From.Add(MailboxAddress.Parse(expediteur ?? utilisateur));
             message.To.Add(MailboxAddress.Parse(destinataire));
             message.Subject = sujet;
-            message.Body = new TextPart("html") { Text = corpsHtml };
+            message.Body = ConstruireCorps(corpsHtml);
 
             using var client = new SmtpClient();
             await client.ConnectAsync(host, port, SecureSocketOptions.StartTls);
             await client.AuthenticateAsync(utilisateur, motDePasse);
             await client.SendAsync(message);
             await client.DisconnectAsync(true);
+
+            _logger.LogInformation("Email envoyé à {Destinataire} via {Host} — Sujet : {Sujet}", destinataire, host, sujet);
+        }
+
+        // Logo intégré en pièce jointe liée (cid:) plutôt qu'en URL externe : s'affiche dans
+        // l'email sans dépendre d'un hébergement public ni du blocage « images externes » de
+        // certains clients mail (Outlook, Gmail...).
+        private MimeEntity ConstruireCorps(string corpsHtml)
+        {
+            var builder = new BodyBuilder();
+            var racineWeb = string.IsNullOrEmpty(_environnement.WebRootPath)
+                ? Path.Combine(_environnement.ContentRootPath, "wwwroot")
+                : _environnement.WebRootPath;
+            var cheminLogo = Path.Combine(racineWeb, "logo-epilobe.png");
+
+            var enteteLogo = "";
+            if (File.Exists(cheminLogo))
+            {
+                var logo = builder.LinkedResources.Add(cheminLogo);
+                logo.ContentId = MimeUtils.GenerateMessageId();
+                enteteLogo = $"<img src=\"cid:{logo.ContentId}\" alt=\"EPILOBE\" height=\"48\" style=\"display:block;margin-bottom:16px;\" />";
+            }
+
+            builder.HtmlBody = $"""
+                <div style="font-family: Arial, Helvetica, sans-serif; color: #1f2937; max-width: 480px;">
+                    {enteteLogo}
+                    {corpsHtml}
+                    <p style="color:#9ca3af; font-size:12px; margin-top:24px;">EPILOBE Transport Adapté</p>
+                </div>
+                """;
+            return builder.ToMessageBody();
         }
     }
 }
