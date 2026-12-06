@@ -194,3 +194,22 @@ class PrevisionReponse(Base):
     # features), du meilleur au moins bon — permet de vérifier que le modèle utilisé n'est pas
     # arbitraire. Voir prevision_engine.comparer_modeles.
     comparaison_modeles: list[ComparaisonModeleReponse]
+
+
+class IndicateurJournee(Base):
+    libelle: str
+    valeur: str
+
+
+class ResumeJourneeRequete(Base):
+    # Jour résumé, déjà écrit en toutes lettres par le backend (ex. « vendredi 5 décembre 2026 »).
+    jour: str
+    # Date du jour réel (même format) : permet au LLM de savoir si la journée est passée (bilan) ou à venir.
+    aujourd_hui: str | None = None
+    # Chiffres réels calculés par le backend .NET depuis la base : le LLM ne fait que les rédiger.
+    indicateurs: list[IndicateurJournee]
+    points_attention: list[str] = []
+
+
+class ResumeJourneeReponse(Base):
+    texte: str

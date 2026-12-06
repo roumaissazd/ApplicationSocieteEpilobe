@@ -1,0 +1,139 @@
+.resume-ia .hist-card-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+/* Même pastille que la flèche de « Courses du jour » : les deux cartes se ressemblent. */
+.resume-ia-pastille {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.resume-ia-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.resume-ia-commandes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.resume-ia-commandes .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 40px;
+}
+
+.resume-ia-date input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.resume-ia-date {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.resume-ia-date input {
+  height: 40px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.resume-ia-resultat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.resume-ia-jour {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.resume-ia-texte {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  background: var(--primary-light);
+  color: var(--text);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.resume-ia-note {
+  margin: -0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.resume-ia-attention {
+  padding: 0.8rem 1rem;
+  border-left: 4px solid var(--warning);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.resume-ia-attention ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.resume-ia-indicateurs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.resume-ia-indicateurs > div {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.resume-ia-indicateurs dt {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.resume-ia-indicateurs dd {
+  margin: 0.2rem 0 0;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.resume-ia-indicateurs > div {
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.resume-ia-indicateurs > div:hover {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+  transform: translateY(-1px);
+}

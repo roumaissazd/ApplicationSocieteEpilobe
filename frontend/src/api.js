@@ -177,6 +177,8 @@ export const api = {
       body: JSON.stringify({ chauffeurFinal, idDossierFinal, valider }),
     }),
   supprimerReservation: (id) => request(`/api/Reservations/${id}`, { method: 'DELETE' }),
+  genererResumeJournee: (date) => request(`/api/ResumeJournee/generer?date=${date}`, { method: 'POST' }),
+  envoyerResumeJournee: (date) => request(`/api/ResumeJournee/envoyer?date=${date}`, { method: 'POST' }),
 
   getUsers: () => request('/api/Users'),
   updateUserRole: (id, role) => request(`/api/Users/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) }),

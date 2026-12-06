@@ -22,6 +22,7 @@ from .config import Settings
 from .face_engine import DIMENSION_EMPREINTE, ErreurVisage, FaceEngine
 from .geocoding_client import geocoder_adresses
 from .prevision_engine import prevoir
+from .resume_engine import rediger_resume
 from .sequencement_engine import sequencer
 from .schemas import (
     AssistantRequete,
@@ -33,6 +34,8 @@ from .schemas import (
     PrevisionReponse,
     PrevisionRequete,
     ResultatGeocodage,
+    ResumeJourneeReponse,
+    ResumeJourneeRequete,
     SanteReponse,
     SequencementRequete,
     SequencementReponse,
@@ -193,6 +196,21 @@ def creer_application(settings: Settings | None = None, moteur: FaceEngine | Non
         except (httpx.HTTPError, ValueError, KeyError, IndexError) as erreur:
             journal.error("Assistant IA indisponible : %s", erreur)
             raise HTTPException(status_code=503, detail="L'assistant IA (Groq) est indisponible.")
+
+    @app.post(
+        "/v1/resume/journee",
+        response_model=ResumeJourneeReponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(verifier_cle)],
+    )
+    async def resumer_journee(requete: ResumeJourneeRequete) -> ResumeJourneeReponse:
+        """Chiffres réels de la journée (calculés par .NET) → résumé rédigé par le LLM (voir
+        resume_engine), pour l'e-mail du soir aux planificateurs."""
+        try:
+            return ResumeJourneeReponse(texte=await rediger_resume(requete, reglages))
+        except (httpx.HTTPError, ValueError, KeyError, IndexError) as erreur:
+            journal.error("Résumé IA indisponible : %s", erreur)
+            raise HTTPException(status_code=503, detail="Le résumé IA (Groq) est indisponible.")
 
     return app
 

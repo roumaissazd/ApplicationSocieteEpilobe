@@ -14,6 +14,7 @@ import HistoriquePage from './pages/HistoriquePage'
 import HistoriquePlanificationPage from './pages/HistoriquePlanificationPage'
 import PlanificationIaPage from './pages/PlanificationIaPage'
 import ContactPage from './pages/ContactPage'
+import InfosEpilobePage from './pages/InfosEpilobePage'
 import UsersPage from './pages/UsersPage'
 import EditProfilePage from './pages/EditProfilePage'
 import NotesPage from './pages/NotesPage'
@@ -37,6 +38,7 @@ function App() {
           <Route path="historique-planification" element={<HistoriquePlanificationPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="profil/modifier" element={<EditProfilePage />} />
+          <Route path="infos-epilobe" element={<InfosEpilobePage />} />
 
           <Route element={<CanWriteRoute />}>
             <Route path="notes" element={<NotesPage />} />

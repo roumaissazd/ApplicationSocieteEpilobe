@@ -1,0 +1,119 @@
+.infos-page {
+  max-width: 960px;
+}
+
+.infos-entete {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  padding: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-card);
+}
+
+.infos-logo {
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+  padding: 0.75rem;
+  border-radius: 20px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--border);
+}
+
+.infos-entete h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  color: var(--text);
+}
+
+.infos-entete p {
+  margin: 0.35rem 0 1rem;
+  color: var(--text-muted);
+}
+
+.infos-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+
+.infos-titre {
+  margin: 2rem 0 1rem;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.infos-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.infos-carte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-card);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.infos-carte address {
+  font-style: normal;
+}
+
+.infos-carte a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+  word-break: break-word;
+}
+
+.infos-carte a:hover {
+  text-decoration: underline;
+}
+
+.infos-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 0.4rem;
+  border-radius: 10px;
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.infos-libelle {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.infos-astreinte {
+  margin: 1.25rem 0 0;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  background: var(--primary-light);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 600px) {
+  .infos-entete {
+    flex-direction: column;
+    text-align: center;
+  }
+}
