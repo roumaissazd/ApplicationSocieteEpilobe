@@ -157,4 +157,37 @@ public class ContactImportServiceTests
         Assert.Equal(0, resultat.Added);
         Assert.Equal(0, await contexte.Contacts.CountAsync());
     }
+
+    [Fact]
+    public async Task ImportCsvAsync_LigneTropCourte_EstIgnoreeSansErreur()
+    {
+        var chemin = await EcrireFichierAsync("\"1\";\"Client\"");
+        await using var ctx = ContexteTest.Creer();
+        var contexte = ctx.Contexte;
+        var service = new ContactImportService(contexte);
+
+        var resultat = await service.ImportCsvAsync(chemin);
+
+        Assert.Equal(0, resultat.Added);
+        Assert.Equal(0, await contexte.Contacts.CountAsync());
+    }
+
+    [Fact]
+    public async Task ImportCsvAsync_IdSourceNonNumerique_EstIgnoreeSansErreur()
+    {
+        var champs = new string[18];
+        Array.Fill(champs, "");
+        champs[0] = "abc";
+        champs[1] = "Client";
+        var ligne = string.Join(';', champs.Select(c => $"\"{c}\""));
+        var chemin = await EcrireFichierAsync(ligne);
+        await using var ctx = ContexteTest.Creer();
+        var contexte = ctx.Contexte;
+        var service = new ContactImportService(contexte);
+
+        var resultat = await service.ImportCsvAsync(chemin);
+
+        Assert.Equal(0, resultat.Added);
+        Assert.Equal(0, await contexte.Contacts.CountAsync());
+    }
 }

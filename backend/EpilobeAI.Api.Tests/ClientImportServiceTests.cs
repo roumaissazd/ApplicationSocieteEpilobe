@@ -91,6 +91,19 @@ public class ClientImportServiceTests
     }
 
     [Fact]
+    public async Task ImportCsvAsync_LigneTropCourte_EstIgnoree()
+    {
+        var chemin = await EcrireFichierAsync("\"ACME\";\"\"");
+        await using var contexte = NouveauContexte();
+        var service = new ClientImportService(contexte);
+
+        var total = await service.ImportCsvAsync(chemin);
+
+        Assert.Equal(0, total);
+        Assert.Equal(0, await contexte.Clients.CountAsync());
+    }
+
+    [Fact]
     public async Task ImportCsvAsync_EnTeteSeul_NeViderPasLesClientsExistants()
     {
         var chemin = await EcrireFichierAsync();

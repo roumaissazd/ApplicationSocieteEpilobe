@@ -151,6 +151,20 @@ public class ChauffeurDossierImportServiceTests
     }
 
     [Fact]
+    public async Task ImportCsvAsync_IdSourceNonNumerique_EstIgnoreeSansErreur()
+    {
+        var chemin = await EcrireFichierAsync(Ligne(0, "Nom", "Prenom").Replace("\"0\"", "\"abc\""));
+        await using var ctx = ContexteTest.Creer();
+        var contexte = ctx.Contexte;
+        var service = new ChauffeurDossierImportService(contexte);
+
+        var resultat = await service.ImportCsvAsync(chemin);
+
+        Assert.Equal(0, resultat.Added);
+        Assert.Equal(0, await contexte.ChauffeurDossiers.CountAsync());
+    }
+
+    [Fact]
     public async Task ImportCsvAsync_EnTeteSeul_NeFaitRien()
     {
         var chemin = await EcrireFichierAsync();
