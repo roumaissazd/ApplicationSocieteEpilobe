@@ -89,6 +89,15 @@ async def test_adresse_vide_ignoree_sans_appel(reglages, monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_geocode_resultat_malforme_renvoie_none(reglages, monkeypatch):
+    _patcher_transport(monkeypatch, lambda requete: httpx.Response(200, json=[{"lat": "pas-un-nombre", "lon": "2.0"}]))
+
+    resultats = await geocoder_adresses(["Adresse"], reglages)
+
+    assert resultats["Adresse"] is None
+
+
+@pytest.mark.anyio
 async def test_plusieurs_adresses_respecte_le_delai(reglages, monkeypatch):
     appels = []
 

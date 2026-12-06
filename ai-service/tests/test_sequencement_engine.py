@@ -4,9 +4,14 @@ import pytest
 
 from app.config import Settings
 from app.schemas import ChauffeurCandidatEntree, CourseHistoriqueEntree, ReservationSequencage
-from app.sequencement_engine import sequencer
+from app.sequencement_engine import _distance_km, sequencer
 
 JOUR = date(2026, 1, 5)
+
+
+def test_distance_km_none_si_une_coordonnee_manque():
+    assert _distance_km(None, (48.8566, 2.3522)) is None
+    assert _distance_km((48.8566, 2.3522), None) is None
 
 
 @pytest.fixture

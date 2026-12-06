@@ -1,8 +1,17 @@
 import numpy as np
 import pytest
 
-from app.face_engine import DIMENSION_EMPREINTE, ErreurVisage
+from app.face_engine import DIMENSION_EMPREINTE, ErreurVisage, FaceEngine
 from tests.conftest import autre_prise
+
+
+class _FauxVisage:
+    """Résultat factice de `FaceAnalysis.get` : seuls bbox/det_score comptent pour les 2 tests
+    de seuil ci-dessous (on ne lit jamais kps/normed_embedding, puisqu'on lève une erreur avant)."""
+
+    def __init__(self, bbox, det_score):
+        self.bbox = bbox
+        self.det_score = det_score
 
 
 def test_empreinte_normalisee_de_512_nombres(moteur, visages):
@@ -50,6 +59,37 @@ def test_octets_qui_ne_sont_pas_une_image(moteur):
     with pytest.raises(ErreurVisage) as e:
         moteur.decoder(b"ceci n'est pas une image")
     assert e.value.code == "image_invalide"
+
+
+def test_image_trop_volumineuse_refusee(moteur):
+    octets = b"x" * (moteur.settings.taille_image_max + 1)
+    with pytest.raises(ErreurVisage) as e:
+        moteur.decoder(octets)
+    assert e.value.code == "image_trop_volumineuse"
+
+
+def test_analyser_sans_modele_charge_leve_erreur(reglages):
+    moteur_non_charge = FaceEngine(reglages)
+    with pytest.raises(RuntimeError):
+        moteur_non_charge.analyser(np.zeros((10, 10, 3), dtype=np.uint8))
+
+
+def test_visage_peu_net_refuse(moteur, monkeypatch):
+    faux_visage = _FauxVisage(bbox=(0, 0, 200, 200), det_score=0.1)
+    monkeypatch.setattr(moteur._app, "get", lambda image: [faux_visage])
+
+    with pytest.raises(ErreurVisage) as e:
+        moteur.analyser(np.zeros((10, 10, 3), dtype=np.uint8))
+    assert e.value.code == "visage_peu_net"
+
+
+def test_visage_trop_petit_refuse(moteur, monkeypatch):
+    faux_visage = _FauxVisage(bbox=(0, 0, 10, 10), det_score=0.9)
+    monkeypatch.setattr(moteur._app, "get", lambda image: [faux_visage])
+
+    with pytest.raises(ErreurVisage) as e:
+        moteur.analyser(np.zeros((10, 10, 3), dtype=np.uint8))
+    assert e.value.code == "visage_trop_petit"
 
 
 # ------------------------------------------------------------ orientation de la tête
