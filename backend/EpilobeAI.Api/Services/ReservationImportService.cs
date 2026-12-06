@@ -99,14 +99,19 @@ namespace EpilobeAI.Api.Services
                     continue;
                 }
 
-                // Une mission annulée côté Wayplan n'a jamais besoin de chauffeur : elle reste
-                // visible dans le tableau (traçabilité — statut "Annulé"), mais ne doit jamais entrer
-                // dans le lot envoyé à l'IA, sinon elle fausse l'affectation en semblant occuper un
-                // créneau horaire et un type de véhicule pour une course qui n'aura jamais lieu
-                // (constaté sur un import réel : ~31 % des lignes à venir étaient des annulations).
-                // AffecterAsync ne traite que les réservations au statut "Importee" : donner
-                // directement "Annulé" ici suffit à l'exclure de l'IA sans la cacher de la page.
-                var estAnnulee = string.Equals(Champ(f, "Statut mission").Trim(), "Annulé", StringComparison.OrdinalIgnoreCase);
+                // Seul "En attente d'attribution" doit entrer dans le lot envoyé à l'IA : tout
+                // autre statut Wayplan (déjà annulée, déjà affectée à un chauffeur, déjà facturée...)
+                // a déjà une issue connue côté Wayplan et doit simplement s'afficher telle quelle,
+                // sans jamais être proposée à l'IA (constaté sur un import réel : le jour même
+                // mélange des lignes encore à traiter avec des lignes déjà closes). AffecterAsync ne
+                // traite que les réservations au statut "Importee" : garder le statut Wayplan brut
+                // ici suffit à exclure les autres de l'IA sans les cacher de la page (le frontend
+                // retombe sur le même regroupement par catégorie que l'Historique, voir missionStatut.js).
+                var statutWayplan = Champ(f, "Statut mission").Trim();
+                var statutFinal = string.IsNullOrWhiteSpace(statutWayplan)
+                    || string.Equals(statutWayplan, "En attente d'attribution", StringComparison.OrdinalIgnoreCase)
+                        ? "Importee"
+                        : statutWayplan;
 
                 nouvelles.Add(new Reservation
                 {
@@ -119,7 +124,7 @@ namespace EpilobeAI.Api.Services
                     destination = NullSiVide(destination),
                     type_vehicule = typeVehicule,
                     type_service = typeService,
-                    statut = estAnnulee ? "Annulé" : "Importee",
+                    statut = statutFinal,
                     date_import = maintenant,
                 });
             }

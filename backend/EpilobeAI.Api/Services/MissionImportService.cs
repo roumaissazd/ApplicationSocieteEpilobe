@@ -211,7 +211,15 @@ namespace EpilobeAI.Api.Services
 
                 if (inQuotes)
                 {
-                    if (c == '"')
+                    // Wayplan échappe les guillemets internes par un antislash (\"No show.\") au lieu de
+                    // les doubler : sans cette règle, un champ commençant par \" referme le champ trop tôt
+                    // et tout le reste du fichier finit dans un seul enregistrement (lignes perdues en silence).
+                    if (c == '\\' && i + 1 < content.Length && content[i + 1] == '"')
+                    {
+                        current.Append('"');
+                        i++;
+                    }
+                    else if (c == '"')
                     {
                         if (i + 1 < content.Length && content[i + 1] == '"')
                         {

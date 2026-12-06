@@ -69,6 +69,13 @@ builder.Services.AddHttpClient<IPrevisionService, PrevisionService>((services, c
     client.Timeout = TimeSpan.FromSeconds(config.GetValue("AiService:TimeoutSeconds", 20));
     client.DefaultRequestHeaders.Add("X-API-Key", config["AiService:ApiKey"] ?? "");
 });
+builder.Services.AddHttpClient<IResumeJourneeService, ResumeJourneeService>((services, client) =>
+{
+    var config = services.GetRequiredService<IConfiguration>();
+    client.BaseAddress = new Uri(config["AiService:BaseUrl"] ?? "http://127.0.0.1:8001");
+    client.Timeout = TimeSpan.FromSeconds(40);
+    client.DefaultRequestHeaders.Add("X-API-Key", config["AiService:ApiKey"] ?? "");
+});
 builder.Services.AddHttpClient<IAssistantIaService, AssistantIaService>((services, client) =>
 {
     var config = services.GetRequiredService<IConfiguration>();
