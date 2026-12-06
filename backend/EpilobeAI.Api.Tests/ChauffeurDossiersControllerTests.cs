@@ -98,4 +98,15 @@ public class ChauffeurDossiersControllerTests
 
         Assert.Equal(0, await contexte.ChauffeurDossiers.CountAsync());
     }
+
+    [Fact]
+    public async Task DeleteChauffeurDossier_IdInexistant_RenvoieNotFound()
+    {
+        await using var contexte = NouveauContexte();
+        var controleur = new ChauffeurDossiersController(contexte);
+
+        var resultat = await controleur.DeleteChauffeurDossier(999);
+
+        Assert.IsType<NotFoundResult>(resultat);
+    }
 }
