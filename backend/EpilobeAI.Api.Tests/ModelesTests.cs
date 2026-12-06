@@ -16,6 +16,13 @@ public class ModelesTests
     [InlineData(typeof(CourseDeReference))]
     [InlineData(typeof(CourseHistorique))]
     [InlineData(typeof(Course))]
+    [InlineData(typeof(Reservation))]
+    [InlineData(typeof(GeocodeCache))]
+    [InlineData(typeof(VisageUtilisateur))]
+    [InlineData(typeof(Note))]
+    [InlineData(typeof(Contact))]
+    [InlineData(typeof(ChauffeurDossier))]
+    [InlineData(typeof(Mission))]
     public void ExposeToutesSesProprietesEnLectureEtEnEcriture(Type type)
     {
         var instance = Activator.CreateInstance(type)!;
